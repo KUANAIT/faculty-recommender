@@ -1,0 +1,54 @@
+import { Suspense } from "react";
+import { Navigate, Outlet, useLocation } from "react-router";
+import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import {
+  logout,
+  selectAuthInitialized,
+  selectCurrentUser,
+  selectIsAdmin,
+} from "@/features/auth";
+import {
+  NotificationCenterContainer,
+  selectUiSettings,
+  toggleSidebar,
+} from "@/features/notifications";
+import { AppShellLayout, PageLoader } from "@/shared/ui";
+
+/**
+ * App-level composition uniting Auth state, Notifications/UI settings, and the shared AppShellLayout.
+ */
+export function ProtectedAppLayout() {
+  const dispatch = useAppDispatch();
+  const location = useLocation();
+  const user = useAppSelector(selectCurrentUser);
+  const initialized = useAppSelector(selectAuthInitialized);
+  const isAdmin = useAppSelector(selectIsAdmin);
+  const settings = useAppSelector(selectUiSettings);
+
+  if (!initialized) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-slate-50">
+        <div className="size-8 animate-spin rounded-full border-3 border-slate-200 border-t-teal-700" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  return (
+    <AppShellLayout
+      user={user}
+      isAdmin={isAdmin}
+      onLogout={() => dispatch(logout())}
+      collapsed={settings.sidebarCollapsed}
+      onToggleCollapsed={() => dispatch(toggleSidebar())}
+      headerActions={<NotificationCenterContainer />}
+    >
+      <Suspense fallback={<PageLoader />}>
+        <Outlet />
+      </Suspense>
+    </AppShellLayout>
+  );
+}

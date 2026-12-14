@@ -1,0 +1,273 @@
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { ApiError, type IAppServices } from "@/shared/api";
+import {
+  createAsyncState,
+  type AsyncSliceState,
+  type Interaction,
+  type InteractionRequest,
+  type Item,
+  type ItemSearchParams,
+  type ItemStatistics,
+  type PagedResult,
+  type UpsertItemRequest,
+} from "@/shared/types";
+import { extractErrorMessage } from "@/shared/utils";
+
+export interface CatalogItemDetails {
+  item: Item | null;
+  stats: ItemStatistics | null;
+  similar: Item[];
+}
+
+export interface CatalogMutationError {
+  message: string;
+  fieldErrors?: Record<string, string[]>;
+}
+
+export interface CatalogState {
+  search: AsyncSliceState<PagedResult<Item>>;
+  details: AsyncSliceState<CatalogItemDetails>;
+  interactionBusy: boolean;
+  adminList: AsyncSliceState<Item[]>;
+  adminMutation: AsyncSliceState<null>;
+  adminFieldErrors: Record<string, string[]>;
+}
+
+interface CatalogThunkConfig {
+  extra: Pick<IAppServices, "catalog" | "interactions">;
+  rejectValue: CatalogMutationError;
+}
+
+function toRejectError(error: unknown, fallback: string): CatalogMutationError {
+  if (error instanceof ApiError) {
+    return { message: error.message, fieldErrors: error.fieldErrors };
+  }
+  return { message: extractErrorMessage(error, fallback) };
+}
+
+export const searchCatalogItems = createAsyncThunk<
+  PagedResult<Item>,
+  ItemSearchParams,
+  CatalogThunkConfig
+>("catalog/search", async (params, { extra, rejectWithValue }) => {
+  try {
+    return await extra.catalog.search(params);
+  } catch (error) {
+    return rejectWithValue(toRejectError(error, "Could not load catalog."));
+  }
+});
+
+export const fetchItemDetails = createAsyncThunk<
+  CatalogItemDetails,
+  string,
+  CatalogThunkConfig
+>("catalog/fetchDetails", async (id, { extra, rejectWithValue }) => {
+  try {
+    const [item, stats, similar] = await Promise.all([
+      extra.catalog.getById(id),
+      extra.catalog.getStats(id),
+      extra.catalog.getSimilar(id),
+    ]);
+    return { item, stats, similar };
+  } catch (error) {
+    return rejectWithValue(toRejectError(error, "Could not load this item."));
+  }
+});
+
+export const refreshItemStats = createAsyncThunk<
+  ItemStatistics,
+  string,
+  CatalogThunkConfig
+>("catalog/refreshStats", async (id, { extra, rejectWithValue }) => {
+  try {
+    return await extra.catalog.getStats(id);
+  } catch (error) {
+    return rejectWithValue(toRejectError(error, "Could not refresh item statistics."));
+  }
+});
+
+export const recordCatalogInteraction = createAsyncThunk<
+  { request: InteractionRequest; result: Interaction },
+  InteractionRequest,
+  CatalogThunkConfig
+>("catalog/recordInteraction", async (payload, { extra, dispatch, rejectWithValue }) => {
+  try {
+    const result = await extra.interactions.record(payload);
+    void dispatch(refreshItemStats(payload.itemId));
+    return { request: payload, result };
+  } catch (error) {
+    return rejectWithValue(toRejectError(error, "Action failed."));
+  }
+});
+
+export const fetchAdminItems = createAsyncThunk<Item[], void, CatalogThunkConfig>(
+  "catalog/fetchAdminItems",
+  async (_, { extra, rejectWithValue }) => {
+    try {
+      const res = await extra.catalog.list({ pageSize: 100 });
+      return res.items;
+    } catch (error) {
+      return rejectWithValue(toRejectError(error, "Could not load catalog items."));
+    }
+  },
+);
+
+export const saveAdminItem = createAsyncThunk<
+  { item: Item; mode: "create" | "update" },
+  { id?: string; payload: UpsertItemRequest },
+  CatalogThunkConfig
+>("catalog/saveAdminItem", async ({ id, payload }, { extra, rejectWithValue }) => {
+  try {
+    const item = id
+      ? await extra.catalog.update(id, payload)
+      : await extra.catalog.create(payload);
+    return { item, mode: id ? "update" : "create" };
+  } catch (error) {
+    return rejectWithValue(toRejectError(error, "Could not save item."));
+  }
+});
+
+export const deleteAdminItem = createAsyncThunk<string, string, CatalogThunkConfig>(
+  "catalog/deleteAdminItem",
+  async (id, { extra, rejectWithValue }) => {
+    try {
+      await extra.catalog.remove(id);
+      return id;
+    } catch (error) {
+      return rejectWithValue(toRejectError(error, "Could not delete item."));
+    }
+  },
+);
+
+const initialState: CatalogState = {
+  search: createAsyncState<PagedResult<Item>>({
+    items: [],
+    page: 1,
+    pageSize: 12,
+    total: 0,
+  }),
+  details: createAsyncState<CatalogItemDetails>({
+    item: null,
+    stats: null,
+    similar: [],
+  }),
+  interactionBusy: false,
+  adminList: createAsyncState<Item[]>([]),
+  adminMutation: createAsyncState(null),
+  adminFieldErrors: {},
+};
+
+const catalogSlice = createSlice({
+  name: "catalog",
+  initialState,
+  reducers: {
+    clearAdminErrors(state) {
+      state.adminMutation.error = null;
+      state.adminFieldErrors = {};
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      .addCase(searchCatalogItems.pending, (state) => {
+        state.search.status = "loading";
+        state.search.error = null;
+      })
+      .addCase(searchCatalogItems.fulfilled, (state, action) => {
+        state.search.data = action.payload;
+        state.search.status = "succeeded";
+        state.search.lastUpdated = Date.now();
+      })
+      .addCase(searchCatalogItems.rejected, (state, action) => {
+        state.search.status = "failed";
+        state.search.error = action.payload?.message ?? "Could not load catalog.";
+      })
+      .addCase(fetchItemDetails.pending, (state) => {
+        state.details.status = "loading";
+        state.details.error = null;
+      })
+      .addCase(fetchItemDetails.fulfilled, (state, action) => {
+        state.details.data = action.payload;
+        state.details.status = "succeeded";
+        state.details.lastUpdated = Date.now();
+      })
+      .addCase(fetchItemDetails.rejected, (state, action) => {
+        state.details.status = "failed";
+        state.details.error = action.payload?.message ?? "Could not load item.";
+      })
+      .addCase(refreshItemStats.fulfilled, (state, action) => {
+        state.details.data.stats = action.payload;
+      })
+      .addCase(recordCatalogInteraction.pending, (state) => {
+        state.interactionBusy = true;
+      })
+      .addCase(recordCatalogInteraction.fulfilled, (state, action) => {
+        state.interactionBusy = false;
+        const current = state.details.data.item;
+        const { type, outcome, rating, itemId } = action.payload.request;
+        if (!current || current.id !== itemId) return;
+
+        if (type === "save") current.isSaved = true;
+        if (type === "apply") current.isApplied = true;
+        if (type === "complete") {
+          current.isCompleted = true;
+          current.userOutcome = outcome;
+        }
+        if (type === "rate") {
+          current.userRating = rating;
+        }
+      })
+      .addCase(recordCatalogInteraction.rejected, (state) => {
+        state.interactionBusy = false;
+      })
+      .addCase(fetchAdminItems.pending, (state) => {
+        state.adminList.status = "loading";
+        state.adminList.error = null;
+      })
+      .addCase(fetchAdminItems.fulfilled, (state, action) => {
+        state.adminList.data = action.payload;
+        state.adminList.status = "succeeded";
+        state.adminList.lastUpdated = Date.now();
+      })
+      .addCase(fetchAdminItems.rejected, (state, action) => {
+        state.adminList.status = "failed";
+        state.adminList.error = action.payload?.message ?? "Could not load catalog items.";
+      })
+      .addCase(saveAdminItem.pending, (state) => {
+        state.adminMutation.status = "loading";
+        state.adminMutation.error = null;
+        state.adminFieldErrors = {};
+      })
+      .addCase(saveAdminItem.fulfilled, (state, action) => {
+        state.adminMutation.status = "succeeded";
+        state.adminMutation.lastUpdated = Date.now();
+        const { item, mode } = action.payload;
+        if (mode === "update") {
+          state.adminList.data = state.adminList.data.map((existing) =>
+            existing.id === item.id ? item : existing,
+          );
+        } else {
+          state.adminList.data.unshift(item);
+        }
+      })
+      .addCase(saveAdminItem.rejected, (state, action) => {
+        state.adminMutation.status = "failed";
+        state.adminMutation.error = action.payload?.message ?? "Could not save item.";
+        state.adminFieldErrors = action.payload?.fieldErrors ?? {};
+      })
+      .addCase(deleteAdminItem.fulfilled, (state, action) => {
+        state.adminList.data = state.adminList.data.filter((item) => item.id !== action.payload);
+      });
+  },
+});
+
+export const { clearAdminErrors } = catalogSlice.actions;
+export const catalogReducer = catalogSlice.reducer;
+
+type WithCatalog = { catalog: CatalogState };
+
+export const selectCatalogSearch = (state: WithCatalog) => state.catalog.search;
+export const selectItemDetails = (state: WithCatalog) => state.catalog.details;
+export const selectCatalogInteractionBusy = (state: WithCatalog) => state.catalog.interactionBusy;
+export const selectAdminCatalogItems = (state: WithCatalog) => state.catalog.adminList;
+export const selectAdminCatalogMutation = (state: WithCatalog) => state.catalog.adminMutation;
+export const selectAdminCatalogFieldErrors = (state: WithCatalog) => state.catalog.adminFieldErrors;
