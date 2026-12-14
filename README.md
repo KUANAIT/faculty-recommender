@@ -183,7 +183,7 @@ FacultyRecommender/
 │     └─ shared/                     Domain-agnostic infrastructure, contracts & UI primitives
 │        ├─ api/                     httpClient, normalizers, serviceContracts, interactionsService
 │        ├─ constants/               academic.ts (departments, positions, KPI labels, item types)
-│        ├─ hooks/                   useDebounce, usePagination, usePermissions
+│        ├─ hooks/                   usePermissions
 │        ├─ types/                   async.ts (AsyncSliceState), domain.ts (DTOs & domain models)
 │        ├─ ui/                      AsyncStateBoundary, AppShellLayout, Modal (Portal), design primitives
 │        └─ utils/                   formatters.ts

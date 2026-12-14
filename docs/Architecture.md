@@ -8,7 +8,7 @@ This document describes the architecture of **Faculty Recommender**, with primar
 
 Faculty Recommender is a full-stack academic portfolio and opportunity recommendation platform:
 
-* **Frontend (`frontend/`)**: React 19, TypeScript 5.7, Vite 8, Redux Toolkit 2, React Router 7, Tailwind CSS 4, Recharts 3, and Lucide Icons (`100` source files under `frontend/src/`).
+* **Frontend (`frontend/`)**: React 19, TypeScript 5.7, Vite 8, Redux Toolkit 2, React Router 7, Tailwind CSS 4, Recharts 3, and Lucide Icons (`98` source files under `frontend/src/`).
 * **Backend (`FacultyRecommender.Api/`)**: ASP.NET Core 8 Web API backed by MongoDB (`users`, `items`, `interactions`, `kpi_norms`, `item_similarities`) with JWT Bearer authentication and item-based collaborative filtering (documented in [`API.md`](./API.md)).
 
 Prior to the modular refactoring, the frontend followed a flat, technical-layer layout (`api/`, `components/`, `pages/`, `lib/`) backed by React Context providers (`AuthContext`, `ToastContext`) and direct component-to-API imports. That baseline created tight cross-cutting coupling, prop-drilling/context re-render cascades, and low testability.
@@ -33,7 +33,7 @@ The codebase under `frontend/src/` is organized into three unidirectional layers
 |---|---|---|---|---|---|
 | **Composition Root** | `src/app/` | 12 | Application bootstrap, store assembly, DI wiring, cross-feature reactive orchestration, routing, composite pages | `features/*/index.ts`, `features/*/ui.ts`, `shared/*` | Bypassing feature barrels to reach internal `components/` or raw `model/` files |
 | **Feature Slices** | `src/features/*` | 54 | Cohesive vertical slices for each business domain (`analytics`, `auth`, `catalog`, `notifications`, `recommendations`) | `shared/*` *(plus one documented typed-hook import from `@/app/store/hooks` in containers — see Section 5.1)* | Other `features/*` (zero sibling imports) |
-| **Shared Kernel** | `src/shared/` | 31 | Domain-agnostic HTTP transport, DI contracts, DTO normalizers, TypeScript models, UI primitives, hooks, constants, formatters | External packages and sibling `shared/*` modules only | `app/*`, `features/*` |
+| **Shared Kernel** | `src/shared/` | 29 | Domain-agnostic HTTP transport, DI contracts, DTO normalizers, TypeScript models, UI primitives, hooks, constants, formatters | External packages and sibling `shared/*` modules only | `app/*`, `features/*` |
 
 *(The remaining `3` files in `frontend/src/` are root entry files: `main.tsx`, `index.css`, and `vite-env.d.ts`.)*
 
@@ -66,20 +66,20 @@ Every routable domain feature exposes **two distinct public entry points**:
 
 | Feature | Files | `api/` Service | `model/` Redux Slice | `containers/` | `components/` (Presenters) |
 |---|---|---|---|---|---|
-| **`auth`** (`9` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAuthService` (`/api/auth/login`, `/register`, `/api/users/me`) | `authSlice` (`user`, `initialized`, `authRequest`, `authFieldErrors`, `profileRequest`, `profileFieldErrors`) | `AuthContainer`, `ProfileContainer`, `AuthGuards` (`RequireAdminGuard`, `RequireAuthRedirect`) | `AuthFormView`, `ProfileView` |
+| **`auth`** (`9` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAuthService` (`/api/auth/login`, `/register`, `/api/users/me`) | `authSlice` (`user`, `initialized`, `authRequest`, `authFieldErrors`, `profileRequest`, `profileFieldErrors`) | `AuthContainer`, `ProfileContainer`, `AuthGuards` (`RequireAdminGuard`) | `AuthFormView`, `ProfileView` |
 | **`catalog`** (`13` files) | `index.ts`, `ui.ts`, `api/`, `hooks/`, `model/`, `containers/`, `components/` | `createCatalogService` (`/api/items*`, `normalizeItemStats`) | `catalogSlice` (`search`, `details`, `interactionBusy`, `adminList`, `adminMutation`, `adminFieldErrors`) | `CatalogContainer`, `ItemDetailsContainer`, `AdminItemsContainer` *(plus `useCatalogFilters` URL query hook)* | `CatalogView`, `CatalogGrid`, `ItemDetailsView` (Recharts `AreaChart`), `AdminItemsView`, `AdminItemForm` |
 | **`recommendations`** (`14` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createRecommendationsService` (`/api/recommendations*`, `/api/users/me/history`) | `recommendationsSlice` (`feed`, `topPreview`, `history` with `completedIds`, `busyItemId`, `rebuild`, `evaluation`, `stale`) | `RecommendationsContainer`, `TopRecommendationsWidgetContainer`, `HistoryContainer`, `AdminRecommenderContainer` | `RecommendationsView`, `TopRecommendationsWidgetView`, `RecommendationCard`, `HistoryView`, `HistoryTable`, `AdminRecommenderView` |
 | **`analytics`** (`12` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAnalyticsService` (`/api/users/me/kpi-gap`, `/api/analytics/departments`, `/api/kpi-norms*`) | `analyticsSlice` (`kpiGap`, `departments`, `selectedYear`, `norms`, `savingNormPosition`, `kpiStale`) | `KpiGapContainer`, `AdminAnalyticsContainer`, `AdminNormsContainer` | `KpiGapWidgetView`, `AdminAnalyticsView`, `KpiChart` (Recharts `BarChart`), `MetricsGrid`, `NormsTable` |
 | **`notifications`** (`6` files) | `index.ts`, `model/`, `containers/`, `components/` | *None (client-only)* | `notificationsSlice` (`toasts`, max-50 `items`, `drawerOpen`, `localStorage`-persisted `settings`) | `NotificationsContainer`, `NotificationCenterContainer` | `ToastStack`, `NotificationBell`, `NotificationDrawer` (`createPortal` to `document.body`) |
 
-#### C. `shared/` Kernel (`31` files)
+#### C. `shared/` Kernel (`29` files)
 
 | Submodule | Files | Purpose |
 |---|---|---|
 | `shared/api/` | `httpClient.ts`, `serviceContracts.ts`, `interactionsService.ts`, `normalizers.ts`, `index.ts` | `createHttpClient` (JWT header injection via `tokenStore`, `401` callback, `ApiError`), `IAppServices` interfaces, shared `createInteractionsService` (`POST /api/interactions`), defensive DTO normalizers |
 | `shared/types/` | `async.ts`, `domain.ts`, `index.ts` | `RequestStatus`, `AsyncSliceState<T>`, `createAsyncState`, and shared domain/request/response contracts |
 | `shared/ui/` | `AsyncStateBoundary.tsx`, `Layout.tsx` (`AppShellLayout`), `Modal.tsx`, `Badge.tsx`, `Button.tsx`, `Card.tsx`, `EmptyState.tsx`, `Field.tsx`, `Input.tsx`, `ItemIcon.tsx`, `PageHeader.tsx`, `Progress.tsx`, `Select.tsx`, `Skeleton.tsx`, `index.ts` | Domain-agnostic design primitives, `createPortal`-based `Modal`, uniform async boundary, and presenter-only `AppShellLayout` |
-| `shared/hooks/` | `useDebounce.ts`, `usePagination.ts`, `usePermissions.ts`, `index.ts` | Pure hooks for debouncing, pagination state, and role normalization (`admin` / `faculty`) |
+| `shared/hooks/` | `usePermissions.ts`, `index.ts` | Pure RBAC role normalization hook (`admin` / `faculty`) |
 | `shared/constants/` | `academic.ts`, `index.ts` | Academic reference lists (`DEPARTMENTS`, `CATEGORIES`, `POSITIONS`, `ITEM_TYPES`, `QUARTILES`, `KPI_LABELS`, `KPI_OPTIONS`) |
 | `shared/utils/` | `formatters.ts`, `index.ts` | Pure formatting and error extraction helpers (`formatDate`, `formatType`, `itemTitle`, `scorePercent`, `formatKpiLabel`, `extractErrorMessage`) |
 
@@ -370,13 +370,12 @@ A candid evaluation of the current implementation reveals five concrete architec
 * **Risk**: Prevents SSR/isolated multi-store rendering, causes subtle state leakage in test suites, and leaves architectural boundaries unverified in CI.
 * **Mitigation**: Inject storage/token adapters through `IAppServices` or middleware, pass `onUnauthorized` per `createHttpClient` instance inside `createAppServices()`, and add Vitest + Testing Library unit tests for slices, listeners, normalizers, and containers.
 
-### 5.5 Residual Compatibility Shapes, Unused Utilities & Heavy Chart Coupling
+### 5.5 Residual Compatibility Shapes & Heavy Chart Coupling
 * **Observation**:
   * `shared/types/domain.ts` retains legacy/duplicate fields alongside normalized API fields (`name` & `title`, `kpiTargets` & `kpiImpacts`, `cf` & `collaborativeFiltering`) plus `[key: string]: unknown` index signatures on `Item`, `EvaluationResult`, `KpiAggregate`, and `KpiNorm`, while `shared/api/normalizers.ts` accepts `raw: any`.
-  * `ProtectedAppLayout.tsx` duplicates the auth-initialization/redirect guard implemented in `RequireAuthRedirect` (`features/auth/containers/AuthGuards.tsx`), leaving `RequireAuthRedirect` unreferenced in `router.tsx`; similarly, `shared/hooks/useDebounce.ts` and `shared/hooks/usePagination.ts` are currently unused by feature containers (`HistoryContainer` uses raw `useState`, and `CatalogView` uses explicit form submission).
   * Recharts (`325.82 kB` `CartesianChart` chunk) is imported directly inside `ItemDetailsView.tsx` and `KpiChart.tsx`.
-* **Risk**: Index signatures and `any` reduce TypeScript's ability to catch breaking DTO changes at compile time; unused exports and duplicated guard logic add maintenance noise; coupling `ItemDetailsView` directly to Recharts loads charting code even when viewing item text metadata.
-* **Mitigation**: Introduce explicit backend DTO types mapped strictly in `normalizers.ts` without `[key: string]: unknown`, compose `RequireAuthRedirect` or remove dead exports (`RequireAuthRedirect`, unused hooks) unless actively adopted, and lazy-load chart subcomponents when metadata-first rendering is prioritized.
+* **Risk**: Index signatures and `any` reduce TypeScript's ability to catch breaking DTO changes at compile time; coupling `ItemDetailsView` directly to Recharts loads charting code even when viewing item text metadata.
+* **Mitigation**: Introduce explicit backend DTO types mapped strictly in `normalizers.ts` without `[key: string]: unknown`, and lazy-load chart subcomponents when metadata-first rendering is prioritized.
 
 ---
 
@@ -404,7 +403,7 @@ Full FSD expands our 3 layers into **6–7 strict layers** (`app -> processes ->
   2. **`widgets/` & `pages/` layers**: Composite UI blocks (`TopRecommendationsWidget`, `KpiGapWidget`) move from `app/pages/` and `features/*/containers` into dedicated `widgets/` and `pages/` layers, keeping `app/` strictly minimal (providers + router).
   3. **Declarative server cache**: Replaces manual `AsyncSliceState<T>`, `createAsyncThunk`, and `stale` flags with automatic request deduplication, cache tags, and background refetching.
 * **Why our 3-layer model was chosen for Assignment 1**:
-  * At `100` files and `5` features, adding `entities/` + `widgets/` + `pages/` layers introduces extra directory indirection for relatively few cross-feature UI blocks (`DashboardPage` and `RecommendationsPage`).
+  * At `98` files and `5` features, adding `entities/` + `widgets/` + `pages/` layers introduces extra directory indirection for relatively few cross-feature UI blocks (`DashboardPage` and `RecommendationsPage`).
   * Using Redux Toolkit thunks + `IAppServices` `extraArgument` demonstrates explicit Dependency Inversion and reactive event orchestration (`listenerMiddleware`) cleanly without hiding network mechanics behind query-hook abstractions.
 * **When Alternative B becomes superior**: Once the app grows beyond `10–15` features, multiple parallel teams own distinct slices, or repeated `Item` / `User` UI widgets must be shared across multiple features—at which point extracting `entities/` and migrating data fetching to RTK Query eliminates the boilerplate and cache-sync gaps identified in Section 5.2.
 
@@ -417,7 +416,7 @@ Full FSD expands our 3 layers into **6–7 strict layers** (`app -> processes ->
 | **Server-State Ergonomics** | Imperative `useEffect` + local `useState` in pages | Moderate boilerplate (`AsyncSliceState<T>` + manual thunks and `stale` flags) | **Best-in-class**; automatic deduplication, caching, polling, optimistic updates, zero manual loading flags |
 | **DI & Unit Testability** | Hard; components call concrete `api/*` modules | **Strong** for thunks & presenters via `IAppServices` `extraArgument` and Container/Presenter split | Strong for UI via MSW/query mocks; `IAppServices` DI is less idiomatic in hook-based query caches unless custom `baseQuery` is used |
 | **Bundle Splitting** | Coarse; page imports often pull shared components eagerly | **Strong**; `React.lazy` on `features/*/ui` isolates heavy chunks (e.g., Recharts `325.82 kB` + `33.62 kB`) | **Strong**; natural route/widget code splitting |
-| **Boilerplate & Onboarding** | Lowest upfront setup; degrades quickly as app grows | **Balanced** for `5` domains (`~100` files); moderate Redux ceremony | Highest structural ceremony (`6` layers); requires team familiarity with FSD rules & lint enforcement |
+| **Boilerplate & Onboarding** | Lowest upfront setup; degrades quickly as app grows | **Balanced** for `5` domains (`~98` files); moderate Redux ceremony | Highest structural ceremony (`6` layers); requires team familiarity with FSD rules & lint enforcement |
 | **Scalability Ceiling** | Breaks down around ~20–30 components | Scales well up to ~10–15 features; bottlenecks on single `listenerMiddleware.ts` & manual cache sync | Scales cleanly to large multi-squad enterprise SPAs (`20+` features) |
 
 ---

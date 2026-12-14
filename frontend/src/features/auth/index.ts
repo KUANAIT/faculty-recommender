@@ -19,4 +19,4 @@ export {
   updateUserProfile,
 } from "./model/authSlice";
 export type { AuthErrorPayload, AuthState } from "./model/authSlice";
-export { RequireAdminGuard, RequireAuthRedirect } from "./containers/AuthGuards";
+export { RequireAdminGuard } from "./containers/AuthGuards";
