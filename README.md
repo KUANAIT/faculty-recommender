@@ -137,7 +137,7 @@ FacultyRecommender/
 │     │  ├─ providers/
 │     │  │  └─ AppProviders.tsx      Redux Provider, AuthBootstrap & Notifications host
 │     │  └─ store/
-│     │     ├─ hooks.ts              Typed Redux hooks & createAppAsyncThunk
+│     │     ├─ hooks.ts              Typed Redux hooks (RootState / AppDispatch)
 │     │     ├─ index.ts
 │     │     ├─ listenerMiddleware.ts Cross-feature reactive orchestration
 │     │     ├─ rootReducer.ts        Combined feature slice reducers
@@ -183,7 +183,7 @@ FacultyRecommender/
 │     └─ shared/                     Domain-agnostic infrastructure, contracts & UI primitives
 │        ├─ api/                     httpClient, normalizers, serviceContracts, interactionsService
 │        ├─ constants/               academic.ts (departments, positions, KPI labels, item types)
-│        ├─ hooks/                   usePermissions
+│        ├─ hooks/                   useFeatureStore, usePermissions
 │        ├─ types/                   async.ts (AsyncSliceState), domain.ts (DTOs & domain models)
 │        ├─ ui/                      AsyncStateBoundary, AppShellLayout, Modal (Portal), design primitives
 │        └─ utils/                   formatters.ts

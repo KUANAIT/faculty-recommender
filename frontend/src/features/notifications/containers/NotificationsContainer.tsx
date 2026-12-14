@@ -1,4 +1,4 @@
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { NotificationBell } from "../components/NotificationBell";
 import { NotificationDrawer } from "../components/NotificationDrawer";
 import { ToastStack } from "../components/ToastStack";
@@ -21,8 +21,8 @@ import {
  * Global toast host wired to Redux notifications state.
  */
 export function NotificationsContainer() {
-  const dispatch = useAppDispatch();
-  const toasts = useAppSelector(selectToasts);
+  const dispatch = useFeatureDispatch();
+  const toasts = useFeatureSelector(selectToasts);
 
   return <ToastStack toasts={toasts} onDismiss={(id) => dispatch(dismissToast(id))} />;
 }
@@ -31,11 +31,11 @@ export function NotificationsContainer() {
  * Header trigger and slide-over drawer for notification history and workspace preferences.
  */
 export function NotificationCenterContainer() {
-  const dispatch = useAppDispatch();
-  const open = useAppSelector(selectDrawerOpen);
-  const notifications = useAppSelector(selectNotifications);
-  const unreadCount = useAppSelector(selectUnreadCount);
-  const settings = useAppSelector(selectUiSettings);
+  const dispatch = useFeatureDispatch();
+  const open = useFeatureSelector(selectDrawerOpen);
+  const notifications = useFeatureSelector(selectNotifications);
+  const unreadCount = useFeatureSelector(selectUnreadCount);
+  const settings = useFeatureSelector(selectUiSettings);
 
   return (
     <>

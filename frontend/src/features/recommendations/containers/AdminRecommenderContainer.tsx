@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { AdminRecommenderView } from "../components/AdminRecommenderView";
 import {
   evaluateRecommendations,
@@ -9,9 +9,9 @@ import {
 } from "../model/recommendationsSlice";
 
 export function AdminRecommenderContainer() {
-  const dispatch = useAppDispatch();
-  const rebuildState = useAppSelector(selectRebuildState);
-  const evaluationState = useAppSelector(selectEvaluationState);
+  const dispatch = useFeatureDispatch();
+  const rebuildState = useFeatureSelector(selectRebuildState);
+  const evaluationState = useFeatureSelector(selectEvaluationState);
   const [k, setK] = useState(10);
 
   return (

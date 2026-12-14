@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { TopRecommendationsWidgetView } from "../components/TopRecommendationsWidgetView";
 import {
   fetchTopRecommendations,
@@ -10,33 +10,30 @@ import {
 } from "../model/recommendationsSlice";
 
 export function TopRecommendationsWidgetContainer({ limit = 5 }: { limit?: number }) {
-  const dispatch = useAppDispatch();
-  const previewState = useAppSelector(selectTopRecommendations);
-  const busyItemId = useAppSelector(selectRecommendationBusyId);
-  const stale = useAppSelector(selectRecommendationsStale);
+  const dispatch = useFeatureDispatch();
+  const previewState = useFeatureSelector(selectTopRecommendations);
+  const busyItemId = useFeatureSelector(selectRecommendationBusyId);
+  const stale = useFeatureSelector(selectRecommendationsStale);
 
   const load = useCallback(() => {
     void dispatch(fetchTopRecommendations(limit));
   }, [dispatch, limit]);
 
   useEffect(() => {
-    if (previewState.status === "idle" || stale) {
+    if (previewState.status === "idle" || (stale && previewState.status === "succeeded")) {
       load();
     }
   }, [previewState.status, stale, load]);
 
-  const handleAction = async (itemId: string, action: "save" | "apply" | "view") => {
-    const res = await dispatch(recordRecommendationInteraction({ itemId, type: action }));
-    if (recordRecommendationInteraction.fulfilled.match(res) && action !== "save") {
-      load();
-    }
+  const handleAction = (itemId: string, action: "save" | "apply" | "view") => {
+    void dispatch(recordRecommendationInteraction({ itemId, type: action }));
   };
 
   return (
     <TopRecommendationsWidgetView
       previewState={previewState}
       busyItemId={busyItemId}
-      onAction={(itemId, action) => void handleAction(itemId, action)}
+      onAction={handleAction}
       onRetry={load}
     />
   );

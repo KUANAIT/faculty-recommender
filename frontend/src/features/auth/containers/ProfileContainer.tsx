@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { PageLoader } from "@/shared/ui";
 import { ProfileView } from "../components/ProfileView";
 import {
@@ -12,10 +12,10 @@ import {
 } from "../model/authSlice";
 
 export function ProfileContainer() {
-  const dispatch = useAppDispatch();
-  const user = useAppSelector(selectCurrentUser);
-  const profileRequest = useAppSelector(selectProfileRequest);
-  const fieldErrors = useAppSelector(selectProfileFieldErrors);
+  const dispatch = useFeatureDispatch();
+  const user = useFeatureSelector(selectCurrentUser);
+  const profileRequest = useFeatureSelector(selectProfileRequest);
+  const fieldErrors = useFeatureSelector(selectProfileFieldErrors);
 
   useEffect(() => {
     dispatch(clearProfileErrors());

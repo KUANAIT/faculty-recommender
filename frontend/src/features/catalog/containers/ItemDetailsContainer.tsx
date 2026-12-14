@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useParams } from "react-router";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { Outcome } from "@/shared/types";
 import { AsyncStateBoundary } from "@/shared/ui";
 import { ItemDetailsView } from "../components/ItemDetailsView";
@@ -13,9 +13,9 @@ import {
 
 export function ItemDetailsContainer() {
   const { id = "" } = useParams();
-  const dispatch = useAppDispatch();
-  const details = useAppSelector(selectItemDetails);
-  const busy = useAppSelector(selectCatalogInteractionBusy);
+  const dispatch = useFeatureDispatch();
+  const details = useFeatureSelector(selectItemDetails);
+  const busy = useFeatureSelector(selectCatalogInteractionBusy);
 
   const load = useCallback(() => {
     if (!id) return;

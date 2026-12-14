@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { AdminAnalyticsView } from "../components/AdminAnalyticsView";
 import {
   fetchDepartmentAnalytics,
@@ -9,9 +9,9 @@ import {
 } from "../model/analyticsSlice";
 
 export function AdminAnalyticsContainer() {
-  const dispatch = useAppDispatch();
-  const year = useAppSelector(selectAnalyticsYear);
-  const analyticsState = useAppSelector(selectDepartmentsAnalytics);
+  const dispatch = useFeatureDispatch();
+  const year = useFeatureSelector(selectAnalyticsYear);
+  const analyticsState = useFeatureSelector(selectDepartmentsAnalytics);
 
   const load = useCallback(() => {
     void dispatch(fetchDepartmentAnalytics(year));

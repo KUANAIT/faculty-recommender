@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { InteractionType, Outcome } from "@/shared/types";
 import { HistoryView } from "../components/HistoryView";
 import {
@@ -10,9 +10,9 @@ import {
 } from "../model/recommendationsSlice";
 
 export function HistoryContainer() {
-  const dispatch = useAppDispatch();
-  const historyState = useAppSelector(selectInteractionHistory);
-  const busyItemId = useAppSelector(selectRecommendationBusyId);
+  const dispatch = useFeatureDispatch();
+  const historyState = useFeatureSelector(selectInteractionHistory);
+  const busyItemId = useFeatureSelector(selectRecommendationBusyId);
 
   const [selectedType, setSelectedType] = useState<InteractionType | undefined>();
   const [page, setPage] = useState(1);

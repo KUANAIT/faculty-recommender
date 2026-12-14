@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { Item, UpsertItemRequest } from "@/shared/types";
 import { itemTitle } from "@/shared/utils";
 import { AdminItemsView } from "../components/AdminItemsView";
@@ -14,10 +14,10 @@ import {
 } from "../model/catalogSlice";
 
 export function AdminItemsContainer() {
-  const dispatch = useAppDispatch();
-  const listState = useAppSelector(selectAdminCatalogItems);
-  const mutation = useAppSelector(selectAdminCatalogMutation);
-  const fieldErrors = useAppSelector(selectAdminCatalogFieldErrors);
+  const dispatch = useFeatureDispatch();
+  const listState = useFeatureSelector(selectAdminCatalogItems);
+  const mutation = useFeatureSelector(selectAdminCatalogMutation);
+  const fieldErrors = useFeatureSelector(selectAdminCatalogFieldErrors);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);

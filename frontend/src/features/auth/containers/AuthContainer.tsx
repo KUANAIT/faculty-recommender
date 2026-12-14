@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { AuthFormView, type AuthFormSubmitPayload } from "../components/AuthFormView";
 import {
   clearAuthErrors,
@@ -12,13 +12,13 @@ import {
 } from "../model/authSlice";
 
 export function AuthContainer({ mode }: { mode: "login" | "register" }) {
-  const dispatch = useAppDispatch();
+  const dispatch = useFeatureDispatch();
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isAuthenticated = useAppSelector(selectIsAuthenticated);
-  const authRequest = useAppSelector(selectAuthRequest);
-  const fieldErrors = useAppSelector(selectAuthFieldErrors);
+  const isAuthenticated = useFeatureSelector(selectIsAuthenticated);
+  const authRequest = useFeatureSelector(selectAuthRequest);
+  const fieldErrors = useFeatureSelector(selectAuthFieldErrors);
 
   useEffect(() => {
     dispatch(clearAuthErrors());

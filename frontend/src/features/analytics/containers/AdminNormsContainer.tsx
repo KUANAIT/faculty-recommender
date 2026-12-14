@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { NormsTable } from "../components/NormsTable";
 import {
   fetchKpiNorms,
@@ -9,9 +9,9 @@ import {
 } from "../model/analyticsSlice";
 
 export function AdminNormsContainer() {
-  const dispatch = useAppDispatch();
-  const normsState = useAppSelector(selectKpiNormsState);
-  const savingPosition = useAppSelector(selectSavingNormPosition);
+  const dispatch = useFeatureDispatch();
+  const normsState = useFeatureSelector(selectKpiNormsState);
+  const savingPosition = useFeatureSelector(selectSavingNormPosition);
 
   const load = useCallback(() => {
     void dispatch(fetchKpiNorms());

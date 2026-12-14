@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
+import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { ItemType } from "@/shared/types";
 import { RecommendationsView } from "../components/RecommendationsView";
 import {
@@ -11,10 +11,10 @@ import {
 } from "../model/recommendationsSlice";
 
 export function RecommendationsContainer({ defaultLimit = 10 }: { defaultLimit?: number }) {
-  const dispatch = useAppDispatch();
-  const feedState = useAppSelector(selectRecommendationsFeed);
-  const busyItemId = useAppSelector(selectRecommendationBusyId);
-  const stale = useAppSelector(selectRecommendationsStale);
+  const dispatch = useFeatureDispatch();
+  const feedState = useFeatureSelector(selectRecommendationsFeed);
+  const busyItemId = useFeatureSelector(selectRecommendationBusyId);
+  const stale = useFeatureSelector(selectRecommendationsStale);
 
   const [selectedType, setSelectedType] = useState<ItemType | undefined>();
   const [limit, setLimit] = useState(defaultLimit);
@@ -32,16 +32,13 @@ export function RecommendationsContainer({ defaultLimit = 10 }: { defaultLimit?:
   }, [load]);
 
   useEffect(() => {
-    if (stale && feedState.status !== "loading") {
+    if (stale && feedState.status === "succeeded") {
       load();
     }
   }, [stale, feedState.status, load]);
 
-  const handleAction = async (itemId: string, action: "save" | "apply" | "view") => {
-    const result = await dispatch(recordRecommendationInteraction({ itemId, type: action }));
-    if (recordRecommendationInteraction.fulfilled.match(result) && action !== "save") {
-      load();
-    }
+  const handleAction = (itemId: string, action: "save" | "apply" | "view") => {
+    void dispatch(recordRecommendationInteraction({ itemId, type: action }));
   };
 
   return (
@@ -52,7 +49,7 @@ export function RecommendationsContainer({ defaultLimit = 10 }: { defaultLimit?:
       busyItemId={busyItemId}
       onSelectType={setSelectedType}
       onChangeLimit={setLimit}
-      onAction={(itemId, action) => void handleAction(itemId, action)}
+      onAction={handleAction}
       onRetry={load}
     />
   );
