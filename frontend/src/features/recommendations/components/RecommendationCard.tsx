@@ -2,7 +2,7 @@ import { ArrowRight, Bookmark, CalendarClock, Check, Send, X } from "lucide-reac
 import { Link } from "react-router";
 import type { Recommendation } from "@/shared/types";
 import { Badge, Button, Card, ItemIcon, Progress } from "@/shared/ui";
-import { formatDate, formatType, itemTitle, scorePercent } from "@/shared/utils";
+import { formatDeadline, formatType, itemTitle, scorePercent } from "@/shared/utils";
 
 export interface RecommendationCardProps {
   recommendation: Recommendation;
@@ -53,12 +53,13 @@ export function RecommendationCard({
         </div>
       )}
       <div className="mt-auto pt-5">
-        {item.deadline && (
-          <p className="mb-4 flex items-center gap-2 text-xs text-slate-500">
-            <CalendarClock className="size-4" />
-            Deadline {formatDate(item.deadline)}
-          </p>
-        )}
+        <p className="mb-4 flex items-center gap-2 text-xs text-slate-500">
+          <CalendarClock className="size-4" />
+          {formatDeadline(item.deadline, {
+            prefix: "Deadline ",
+            rollingLabel: "Rolling submission",
+          })}
+        </p>
         <div className="grid grid-cols-3 gap-2">
           <Button
             variant="secondary"

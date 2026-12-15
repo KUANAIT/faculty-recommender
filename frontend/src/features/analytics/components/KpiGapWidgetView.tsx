@@ -14,7 +14,6 @@ export interface KpiGapWidgetViewProps {
  */
 export function KpiGapWidgetView({ kpiGapState, onRetry }: KpiGapWidgetViewProps) {
   const gaps = kpiGapState.data?.lines || [];
-  const gapHint = kpiGapState.data?.hint;
   const unmetGaps = gaps.filter((gap) => !gap.met);
 
   return (
@@ -87,7 +86,7 @@ export function KpiGapWidgetView({ kpiGapState, onRetry }: KpiGapWidgetViewProps
                   <span className="font-semibold text-teal-800">
                     {unmetGaps.map((g) => formatKpiLabel(g.kpi)).join(", ")}
                   </span>
-                  .{gapHint ? ` ${gapHint}` : ""}
+                  .
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -99,7 +98,7 @@ export function KpiGapWidgetView({ kpiGapState, onRetry }: KpiGapWidgetViewProps
                   return (
                     <Link
                       key={g.kpi}
-                      to={`/catalog?kpi=${g.kpi}`}
+                      to={`/catalog?kpi=${g.kpi}&openOnly=true`}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-white px-2.5 py-1 text-xs font-semibold text-teal-800 shadow-xs transition hover:border-teal-400 hover:bg-teal-50/70"
                     >
                       {formatKpiLabel(g.kpi)} ({g.actual}/{target})

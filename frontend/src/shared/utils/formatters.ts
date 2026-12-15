@@ -11,6 +11,14 @@ export function formatDate(value?: string): string {
     : "Not specified";
 }
 
+export function formatDeadline(
+  value?: string | null,
+  options?: { prefix?: string; rollingLabel?: string },
+): string {
+  const { prefix = "", rollingLabel = "Rolling" } = options ?? {};
+  return value ? `${prefix}${formatDate(value)}` : rollingLabel;
+}
+
 export function formatType(type: ItemType | string): string {
   return type ? type.charAt(0).toUpperCase() + type.slice(1) : "";
 }

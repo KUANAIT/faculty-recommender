@@ -12,7 +12,7 @@ import {
 import { Bookmark, Check, ExternalLink, Send, Star, X } from "lucide-react";
 import type { Item, ItemStatistics, Outcome } from "@/shared/types";
 import { Badge, Button, Card, EmptyState, ItemIcon, PageHeader } from "@/shared/ui";
-import { formatDate, formatType, itemTitle } from "@/shared/utils";
+import { formatDate, formatDeadline, formatType, itemTitle } from "@/shared/utils";
 
 export interface ItemDetailsViewProps {
   item: Item;
@@ -149,7 +149,12 @@ export function ItemDetailsView({
                 {formatType(item.type)}
               </Badge>
               {item.category && <Badge>{item.category}</Badge>}
-              {item.deadline && <Badge tone="amber">Deadline {formatDate(item.deadline)}</Badge>}
+              <Badge tone={item.deadline ? "amber" : "slate"}>
+                {formatDeadline(item.deadline, {
+                  prefix: "Deadline ",
+                  rollingLabel: "Rolling submission",
+                })}
+              </Badge>
             </div>
 
             {fields.length > 0 && (

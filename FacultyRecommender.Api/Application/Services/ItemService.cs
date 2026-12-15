@@ -94,6 +94,9 @@ public class ItemService : IItemService
         if (sort == ItemSortBy.Relevance && text is null) sort = ItemSortBy.Newest;
 
         var total = await _db.Items.CountDocumentsAsync(filter);
+        if (sort == ItemSortBy.Deadline)
+            return await SearchByDeadlineAsync(filter, text is not null, q.Page, q.PageSize, total);
+
         var skip = (q.Page - 1) * q.PageSize;
 
         if (text is null)
@@ -111,6 +114,43 @@ public class ItemService : IItemService
 
         var hits = docs.Select(d => BsonSerializer.Deserialize<Item>(d).ToDto(d["score"].ToDouble())).ToList();
         return new PagedResult<ItemDto>(hits, q.Page, q.PageSize, total);
+    }
+
+    /// <summary>Sorts items with a concrete deadline ascending first, placing rolling (null/missing) items last.</summary>
+    private async Task<PagedResult<ItemDto>> SearchByDeadlineAsync(
+        FilterDefinition<Item> filter, bool hasText, int page, int pageSize, long total)
+    {
+        var skip = (page - 1) * pageSize;
+        var project = new BsonDocument("doc", "$$ROOT");
+        if (hasText) project["score"] = new BsonDocument("$meta", "textScore");
+
+        var addMissingFlag = new BsonDocument("_deadlineMissing", new BsonDocument("$cond", new BsonArray
+        {
+            new BsonDocument("$eq", new BsonArray
+            {
+                new BsonDocument("$ifNull", new BsonArray { "$doc.deadline", BsonNull.Value }),
+                BsonNull.Value
+            }),
+            1,
+            0
+        }));
+
+        var docs = await _db.Items.Aggregate()
+            .Match(filter)
+            .AppendStage<BsonDocument>(new BsonDocument("$project", project))
+            .AppendStage<BsonDocument>(new BsonDocument("$addFields", addMissingFlag))
+            .Sort(new BsonDocument { { "_deadlineMissing", 1 }, { "doc.deadline", 1 }, { "doc._id", 1 } })
+            .Skip(skip)
+            .Limit(pageSize)
+            .ToListAsync();
+
+        var items = docs.Select(d =>
+        {
+            double? score = hasText ? d["score"].ToDouble() : null;
+            return BsonSerializer.Deserialize<Item>(d["doc"].AsBsonDocument).ToDto(score);
+        }).ToList();
+
+        return new PagedResult<ItemDto>(items, page, pageSize, total);
     }
 
     public async Task<ItemDto> GetAsync(string id, string? userId)

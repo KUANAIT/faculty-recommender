@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import type { Item } from "@/shared/types";
 import { Badge, Card, ItemIcon } from "@/shared/ui";
-import { formatDate, formatType, itemTitle } from "@/shared/utils";
+import { formatDeadline, formatType, itemTitle } from "@/shared/utils";
 
 export function CatalogGrid({ items }: { items: Item[] }) {
   return (
@@ -36,7 +36,7 @@ export function CatalogGrid({ items }: { items: Item[] }) {
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Deadline
                 </span>
-                {formatDate(item.deadline)}
+                {formatDeadline(item.deadline)}
               </div>
               <ChevronRight className="size-5 text-slate-300 group-hover:text-teal-600" />
             </div>

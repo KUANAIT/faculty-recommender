@@ -12,6 +12,7 @@ function parseFilters(searchParams: URLSearchParams): ItemSearchParams {
     type: (searchParams.get("type") as ItemType) || undefined,
     category: searchParams.get("category") || "",
     quartile: searchParams.get("quartile") || "",
+    openOnly: searchParams.get("openOnly") === "true" ? true : undefined,
     sort: (searchParams.get("sort") as ItemSortBy) || "relevance",
     page: Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1,
     pageSize: DEFAULT_PAGE_SIZE,
@@ -44,6 +45,7 @@ export function useCatalogFilters() {
       if (merged.type) next.set("type", merged.type);
       if (merged.category) next.set("category", merged.category);
       if (merged.quartile) next.set("quartile", merged.quartile);
+      if (merged.openOnly) next.set("openOnly", "true");
       if (merged.sort && merged.sort !== "relevance") next.set("sort", merged.sort);
       if (merged.page && merged.page > 1) next.set("page", String(merged.page));
 

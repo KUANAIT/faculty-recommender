@@ -128,6 +128,20 @@ export function CatalogView({
             </Button>
           </div>
         </form>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <label className="inline-flex cursor-pointer select-none items-center gap-2 text-xs font-medium text-slate-600">
+            <input
+              type="checkbox"
+              checked={Boolean(filters.openOnly)}
+              onChange={(e) =>
+                onUpdateFilters({ openOnly: e.target.checked ? true : undefined })
+              }
+              className="size-4 rounded border-slate-300 accent-teal-600"
+            />
+            <span>Open deadlines only</span>
+            <span className="text-slate-400">(upcoming or rolling)</span>
+          </label>
+        </div>
       </Card>
 
       {searchState.status === "succeeded" && (
