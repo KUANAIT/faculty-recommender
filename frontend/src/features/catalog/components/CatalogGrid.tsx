@@ -25,20 +25,20 @@ export function CatalogGrid({ items }: { items: Item[] }) {
                 {item.description || item.category || "Academic opportunity"}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-6 text-xs text-slate-500">
-              <div>
+            <div className="flex shrink-0 items-center justify-between gap-6 text-xs text-slate-500 sm:justify-start">
+              <div className="sm:w-32">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Category
                 </span>
-                {item.category || "General"}
+                <span className="block truncate">{item.category || "General"}</span>
               </div>
-              <div>
+              <div className="sm:w-24">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Deadline
                 </span>
-                {formatDeadline(item.deadline)}
+                <span className="whitespace-nowrap">{formatDeadline(item.deadline)}</span>
               </div>
-              <ChevronRight className="size-5 text-slate-300 group-hover:text-teal-600" />
+              <ChevronRight className="size-5 shrink-0 text-slate-300 group-hover:text-teal-600" />
             </div>
           </Card>
         </Link>
