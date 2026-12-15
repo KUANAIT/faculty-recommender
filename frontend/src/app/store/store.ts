@@ -3,10 +3,13 @@ import { forceLogout } from "@/features/auth";
 import { setUnauthorizedHandler } from "@/shared/api";
 import { listenerMiddleware } from "./listenerMiddleware";
 import { rootReducer, type RootState } from "./rootReducer";
-import { createAppServices } from "./services";
+import { createAppServices, type AppServices } from "./services";
 
-export function createAppStore() {
-  const services = createAppServices();
+/**
+ * Builds a store with the given service container. Production passes nothing and
+ * gets the REST adapters; tests inject in-memory fakes of IAppServices.
+ */
+export function createAppStore(services: AppServices = createAppServices()) {
 
   const store = configureStore({
     reducer: rootReducer,

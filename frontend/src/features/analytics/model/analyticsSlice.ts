@@ -1,7 +1,11 @@
 import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { IAppServices } from "@/shared/api";
 import {
+  beginRequest,
   createAsyncState,
+  isLatestRequest,
+  rejectRequest,
+  resolveRequest,
   type AsyncSliceState,
   type DepartmentAnalyticsResponse,
   type KpiGapResponse,
@@ -108,18 +112,16 @@ const analyticsSlice = createSlice({
         state.kpiGap.status = "failed";
         state.kpiGap.error = action.payload ?? "Could not load KPI gap.";
       })
-      .addCase(fetchDepartmentAnalytics.pending, (state) => {
-        state.departments.status = "loading";
-        state.departments.error = null;
+      .addCase(fetchDepartmentAnalytics.pending, (state, action) => {
+        beginRequest(state.departments, action);
       })
       .addCase(fetchDepartmentAnalytics.fulfilled, (state, action) => {
-        state.departments.data = action.payload;
-        state.departments.status = "succeeded";
-        state.departments.lastUpdated = Date.now();
+        if (!isLatestRequest(state.departments, action)) return;
+        resolveRequest(state.departments, action.payload);
       })
       .addCase(fetchDepartmentAnalytics.rejected, (state, action) => {
-        state.departments.status = "failed";
-        state.departments.error = action.payload ?? "Could not load analytics.";
+        if (!isLatestRequest(state.departments, action)) return;
+        rejectRequest(state.departments, action.payload ?? "Could not load analytics.");
       })
       .addCase(fetchKpiNorms.pending, (state) => {
         state.norms.status = "loading";

@@ -1,7 +1,11 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import { ApiError, type IAppServices } from "@/shared/api";
 import {
+  beginRequest,
   createAsyncState,
+  isLatestRequest,
+  rejectRequest,
+  resolveRequest,
   type AsyncSliceState,
   type Interaction,
   type InteractionRequest,
@@ -168,31 +172,27 @@ const catalogSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(searchCatalogItems.pending, (state) => {
-        state.search.status = "loading";
-        state.search.error = null;
+      .addCase(searchCatalogItems.pending, (state, action) => {
+        beginRequest(state.search, action);
       })
       .addCase(searchCatalogItems.fulfilled, (state, action) => {
-        state.search.data = action.payload;
-        state.search.status = "succeeded";
-        state.search.lastUpdated = Date.now();
+        if (!isLatestRequest(state.search, action)) return;
+        resolveRequest(state.search, action.payload);
       })
       .addCase(searchCatalogItems.rejected, (state, action) => {
-        state.search.status = "failed";
-        state.search.error = action.payload?.message ?? "Could not load catalog.";
+        if (!isLatestRequest(state.search, action)) return;
+        rejectRequest(state.search, action.payload?.message ?? "Could not load catalog.");
       })
-      .addCase(fetchItemDetails.pending, (state) => {
-        state.details.status = "loading";
-        state.details.error = null;
+      .addCase(fetchItemDetails.pending, (state, action) => {
+        beginRequest(state.details, action);
       })
       .addCase(fetchItemDetails.fulfilled, (state, action) => {
-        state.details.data = action.payload;
-        state.details.status = "succeeded";
-        state.details.lastUpdated = Date.now();
+        if (!isLatestRequest(state.details, action)) return;
+        resolveRequest(state.details, action.payload);
       })
       .addCase(fetchItemDetails.rejected, (state, action) => {
-        state.details.status = "failed";
-        state.details.error = action.payload?.message ?? "Could not load item.";
+        if (!isLatestRequest(state.details, action)) return;
+        rejectRequest(state.details, action.payload?.message ?? "Could not load item.");
       })
       .addCase(refreshItemStats.fulfilled, (state, action) => {
         state.details.data.stats = action.payload;

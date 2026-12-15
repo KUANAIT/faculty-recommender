@@ -8,7 +8,7 @@ This document describes the architecture of **Faculty Recommender**, with primar
 
 Faculty Recommender is a full-stack academic portfolio and opportunity recommendation platform:
 
-* **Frontend (`frontend/`)**: React 19, TypeScript 5.7, Vite 8, Redux Toolkit 2, React Router 7, Tailwind CSS 4, Recharts 3, and Lucide Icons (`99` source files under `frontend/src/`).
+* **Frontend (`frontend/`)**: React 19, TypeScript 5.7, Vite 8, Redux Toolkit 2, React Router 7, Tailwind CSS 4, Recharts 3, and Lucide Icons (`102` files under `frontend/src/`: `99` application source files + `3` test/harness files).
 * **Backend (`FacultyRecommender.Api/`)**: ASP.NET Core 8 Web API backed by MongoDB (`users`, `items`, `interactions`, `kpi_norms`, `item_similarities`) with JWT Bearer authentication and item-based collaborative filtering (documented in [`API.md`](./API.md)).
 
 Prior to the modular refactoring, the frontend followed a flat, technical-layer layout (`api/`, `components/`, `pages/`, `lib/`) backed by React Context providers (`AuthContext`, `ToastContext`) and direct component-to-API imports. That baseline created tight cross-cutting coupling, prop-drilling/context re-render cascades, and low testability.
@@ -31,11 +31,11 @@ The codebase under `frontend/src/` is organized into three unidirectional layers
 
 | Layer | Directory | File Count | Role | Allowed Dependencies | Forbidden Dependencies |
 |---|---|---|---|---|---|
-| **Composition Root** | `src/app/` | 12 | Application bootstrap, store assembly, DI wiring, cross-feature reactive orchestration, routing, composite pages | `features/*/index.ts`, `features/*/ui.ts`, `shared/*` | Bypassing feature barrels to reach internal `components/` or raw `model/` files |
-| **Feature Slices** | `src/features/*` | 54 | Cohesive vertical slices for each business domain (`analytics`, `auth`, `catalog`, `notifications`, `recommendations`) | `shared/*` | `app/*`, other `features/*` (zero sibling or upward imports) |
+| **Composition Root** | `src/app/` | 12 (+ 1 test) | Application bootstrap, store assembly, DI wiring, cross-feature reactive orchestration, routing, composite pages | `features/*/index.ts`, `features/*/ui.ts`, `shared/*` | Bypassing feature barrels to reach internal `components/` or raw `model/` files |
+| **Feature Slices** | `src/features/*` | 54 (+ 1 test) | Cohesive vertical slices for each business domain (`analytics`, `auth`, `catalog`, `notifications`, `recommendations`) | `shared/*` | `app/*`, other `features/*` (zero sibling or upward imports) |
 | **Shared Kernel** | `src/shared/` | 30 | Domain-agnostic HTTP transport, DI contracts, DTO normalizers, TypeScript models, UI primitives, hooks, constants, formatters | External packages and sibling `shared/*` modules only | `app/*`, `features/*` |
 
-*(The remaining `3` files in `frontend/src/` are root entry files: `main.tsx`, `index.css`, and `vite-env.d.ts`.)*
+*(The remaining `4` files in `frontend/src/` are the `3` root entry files — `main.tsx`, `index.css`, `vite-env.d.ts` — and `src/test/fakeServices.ts` for test DI.)*
 
 ### 2.2 Public API Split: `index.ts` vs. `ui.ts`
 
@@ -50,7 +50,7 @@ Every routable domain feature exposes **two distinct public entry points**:
 
 ### 2.3 Module & Boundary Inventory
 
-#### A. Entry & `app/` Composition Root (`12` files in `app/`)
+#### A. Entry & `app/` Composition Root (`12` source files + `1` test in `app/`)
 
 | Module | File Path | Responsibility & Boundaries |
 |---|---|---|
@@ -62,12 +62,12 @@ Every routable domain feature exposes **two distinct public entry points**:
 | Composite Pages | `src/app/pages/DashboardPage.tsx`, `src/app/pages/RecommendationsPage.tsx` | Compose widgets/settings across isolated features at the `app` layer (`DashboardPage` combines `auth` greeting + `analytics` `KpiGapContainer` + `recommendations` `TopRecommendationsWidgetContainer`; `RecommendationsPage` passes `notifications` `defaultRecommendationsLimit` into `RecommendationsContainer`) |
 | Store & DI Wiring | `src/app/store/store.ts`, `rootReducer.ts`, `services.ts`, `hooks.ts`, `listenerMiddleware.ts`, `index.ts` | Creates `createAppServices()`, configures Redux Toolkit store with `thunk: { extraArgument: services }`, prepends `listenerMiddleware.middleware`, registers global HTTP `401` `forceLogout` handler, and exports app-level `useAppDispatch` and `useAppSelector` |
 
-#### B. Vertical Feature Modules (`54` files across `5` features)
+#### B. Vertical Feature Modules (`54` source files + `1` test across `5` features)
 
 | Feature | Files | `api/` Service | `model/` Redux Slice | `containers/` | `components/` (Presenters) |
 |---|---|---|---|---|---|
 | **`auth`** (`9` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAuthService` (`/api/auth/login`, `/register`, `/api/users/me`) | `authSlice` (`user`, `initialized`, `authRequest`, `authFieldErrors`, `profileRequest`, `profileFieldErrors`) | `AuthContainer`, `ProfileContainer`, `AuthGuards` (`RequireAdminGuard`) | `AuthFormView`, `ProfileView` |
-| **`catalog`** (`13` files) | `index.ts`, `ui.ts`, `api/`, `hooks/`, `model/`, `containers/`, `components/` | `createCatalogService` (`/api/items*`, `normalizeItemStats`) | `catalogSlice` (`search`, `details`, `interactionBusy`, `adminList`, `adminMutation`, `adminFieldErrors`) | `CatalogContainer`, `ItemDetailsContainer`, `AdminItemsContainer` *(plus `useCatalogFilters` URL query hook)* | `CatalogView`, `CatalogGrid`, `ItemDetailsView` (Recharts `AreaChart`), `AdminItemsView`, `AdminItemForm` |
+| **`catalog`** (`13` + `1` test) | `index.ts`, `ui.ts`, `api/`, `hooks/`, `model/`, `containers/`, `components/` | `createCatalogService` (`/api/items*`, `normalizeItemStats`) | `catalogSlice` (`search`, `details`, `interactionBusy`, `adminList`, `adminMutation`, `adminFieldErrors`) | `CatalogContainer`, `ItemDetailsContainer`, `AdminItemsContainer` *(plus `useCatalogFilters` URL query hook)* | `CatalogView`, `CatalogGrid`, `ItemDetailsView` (Recharts `AreaChart`), `AdminItemsView`, `AdminItemForm` |
 | **`recommendations`** (`14` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createRecommendationsService` (`/api/recommendations*`, `/api/users/me/history`) | `recommendationsSlice` (`feed`, `topPreview`, `history` with `completedIds`, `busyItemId`, `rebuild`, `evaluation`, `stale`) | `RecommendationsContainer`, `TopRecommendationsWidgetContainer`, `HistoryContainer`, `AdminRecommenderContainer` | `RecommendationsView`, `TopRecommendationsWidgetView`, `RecommendationCard`, `HistoryView`, `HistoryTable`, `AdminRecommenderView` |
 | **`analytics`** (`12` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAnalyticsService` (`/api/users/me/kpi-gap`, `/api/analytics/departments`, `/api/kpi-norms*`) | `analyticsSlice` (`kpiGap`, `departments`, `selectedYear`, `norms`, `savingNormPosition`, `kpiStale`) | `KpiGapContainer`, `AdminAnalyticsContainer`, `AdminNormsContainer` | `KpiGapWidgetView`, `AdminAnalyticsView`, `KpiChart` (Recharts `BarChart`), `MetricsGrid`, `NormsTable` |
 | **`notifications`** (`6` files) | `index.ts`, `model/`, `containers/`, `components/` | *None (client-only)* | `notificationsSlice` (`toasts`, max-50 `items`, `drawerOpen`, `localStorage`-persisted `settings`) | `NotificationsContainer`, `NotificationCenterContainer` | `ToastStack`, `NotificationBell`, `NotificationDrawer` (`createPortal` to `document.body`) |
@@ -203,7 +203,7 @@ Feature slices never instantiate `httpClient` or import concrete service modules
 1. `shared/api/serviceContracts.ts` defines five service interfaces (`IAuthService`, `ICatalogService`, `IRecommendationsService`, `IInteractionsService`, `IAnalyticsService`) aggregated in `IAppServices`.
 2. Each domain feature exports a factory accepting an `HttpClient` (`createAuthService`, `createCatalogService`, `createRecommendationsService`, `createAnalyticsService`), while `shared/api/interactionsService.ts` provides `createInteractionsService` (shared across `catalog` and `recommendations`).
 3. `app/store/services.ts` acts as the DI composition container via `createAppServices()`, binding concrete REST adapters to the shared `httpClient`.
-4. `app/store/store.ts` injects `services` into Redux Toolkit's thunk middleware via `thunk: { extraArgument: services }` and wires `setUnauthorizedHandler(() => store.dispatch(forceLogout()))`.
+4. `app/store/store.ts` exposes `createAppStore(services = createAppServices())`, so tests pass an in-memory `IAppServices` (`src/test/fakeServices.ts`) instead of mocking `fetch`. It injects `services` into Redux Toolkit's thunk middleware via `thunk: { extraArgument: services }` and wires `setUnauthorizedHandler(() => store.dispatch(forceLogout()))`.
 5. Each feature slice narrows the injected contract (`Pick<IAppServices, "catalog" | "interactions">`, `Pick<IAppServices, "auth">`, etc.), enabling deterministic unit testing of async thunks with lightweight mock service objects.
 
 ### 3.2 Diagram 2 — DI & Redux Unidirectional Data Flow
@@ -340,13 +340,14 @@ A candid evaluation of the current implementation reveals four concrete architec
   1. **Boilerplate amplification**: Every new API endpoint requires ~30–50 lines of thunk, `pending`/`fulfilled`/`rejected` boilerplate.
   2. **No request deduplication or cancellation**: Mounting two components requesting overlapping data triggers duplicate requests; fast filter switches rely on React state rather than `AbortSignal` cancellation.
   3. **Partial cross-slice state updates**: `recordRecommendationInteraction.fulfilled` mutates `isSaved` inside `feed.data` and `topPreview.data`, while `catalogSlice` holds separate `search` and `details` snapshots that do not reflect saves triggered on the Recommendations page until refetched.
-  4. **Unbounded admin fetch**: `fetchAdminItems` requests `{ pageSize: 100 }` in a single unpaginated call, which will truncate or degrade once the catalog grows beyond 100 items.
+  4. **Out-of-order responses (resolved)**: Parameterized resources (`search`, `details`, `departments`, `feed`, `history`) now record `meta.requestId` on `pending` via `beginRequest()` and drop any `fulfilled`/`rejected` action whose id is no longer current (`isLatestRequest()` in `shared/types/async.ts`). A slow response for old filters can no longer overwrite newer results; `catalogSlice.test.ts` pins this behaviour. Network-level cancellation (`AbortSignal` through `IAppServices`) is still open.
+  5. **Unbounded admin fetch**: `fetchAdminItems` requests `{ pageSize: 100 }` in a single unpaginated call, which will truncate or degrade once the catalog grows beyond 100 items.
 * **Mitigation**: Migrate read/query endpoints and cache invalidation to **RTK Query** (`createApi` with tag-based invalidation such as `Catalog`, `Item`, `Recommendations`, `KpiGap`, `Norms`) while retaining lightweight slices for client-only state (`auth` session state, `notifications`, UI settings).
 
 ### 5.2 Centralized Middleware Growth Bottleneck & Unenforced CI Boundaries
 * **Observation**:
   1. `app/store/listenerMiddleware.ts` (`320` lines) aggregates every cross-feature reaction into a single file and uses local action-shape type assertions (`AuthRejectedAction`, `CatalogRejectedAction`, `RecommendationRejectedAction`) because `auth`/`catalog` reject with structured `{ message, fieldErrors }` while `recommendations`/`analytics` reject with `string`.
-  2. While the `app -> features -> shared` DAG is currently clean (`0` upward or cross-feature imports), it relies on developer discipline rather than an automated CI check (`eslint-plugin-boundaries` or `dependency-cruiser`).
+  2. The `app -> features -> shared` DAG is clean (`0` upward or cross-feature imports) and is now checked by `npm run check:boundaries` (`frontend/scripts/check-boundaries.mjs`), which also rejects `app/` imports that bypass a feature's `index.ts`/`ui.ts`. It is not yet wired into a CI pipeline.
 * **Risk**: Scaling from `5` to `20+` features turns `listenerMiddleware.ts` into a merge-conflict hotspot, and future contributors could accidentally introduce cross-feature imports without automated linting.
 * **Mitigation**: Standardize `rejectValue` across all slices (`ApiErrorPayload`), split listeners into domain-scoped registration modules (`registerAuthListeners(startAppListening)`, etc.) composed in `app/store/listenerMiddleware.ts`, and add `eslint-plugin-boundaries` to CI.
 
@@ -355,9 +356,9 @@ A candid evaluation of the current implementation reveals four concrete architec
   * `authSlice.ts` directly accesses `tokenStore` (`localStorage`) inside `initialState`, reducers (`logout`, `forceLogout`), async thunks, and `selectIsAdmin` (`tokenStore.decodeRole()`).
   * `shared/api/httpClient.ts` stores a module-level mutable `let unauthorizedHandler`, so calling `createAppStore()` in parallel tests overwrites the global callback across store instances.
   * `notificationsSlice.ts` reads and writes `localStorage` directly inside module initialization and reducers.
-  * `frontend/package.json` has no test scripts (Vitest / React Testing Library) configured yet.
+  * Test coverage is thin: Vitest covers the catalog async state machine (`idle -> loading -> succeeded/failed`, latest-request-wins) and the listener choreography (completion -> KPI/recommendation stale flags, toast auto-dismiss, `forceLogout` cache reset) through `createAppStore(fakeServices)`. Containers and presenters have no React Testing Library tests yet.
 * **Risk**: Prevents SSR/isolated multi-store rendering, causes subtle state leakage in test suites, and leaves behavioral regressions unverified automatically.
-* **Mitigation**: Inject storage/token adapters through `IAppServices` or middleware, pass `onUnauthorized` per `createHttpClient` instance inside `createAppServices()`, and add Vitest + Testing Library unit tests for slices, listeners, normalizers, and containers.
+* **Mitigation**: Inject storage/token adapters through `IAppServices` or middleware, pass `onUnauthorized` per `createHttpClient` instance inside `createAppServices()`, and extend the Vitest suite to normalizers and containers (React Testing Library).
 
 ### 5.4 Residual Compatibility Shapes & Heavy Chart Coupling
 * **Observation**:
@@ -392,7 +393,7 @@ Full FSD expands our 3 layers into **6–7 strict layers** (`app -> processes ->
   2. **`widgets/` & `pages/` layers**: Composite UI blocks (`TopRecommendationsWidget`, `KpiGapWidget`) move from `app/pages/` and `features/*/containers` into dedicated `widgets/` and `pages/` layers, keeping `app/` strictly minimal (providers + router).
   3. **Declarative server cache**: Replaces manual `AsyncSliceState<T>`, `createAsyncThunk`, and `stale` flags with automatic request deduplication, cache tags, and background refetching.
 * **Why our 3-layer model was chosen for Assignment 1**:
-  * At `99` files and `5` features, adding `entities/` + `widgets/` + `pages/` layers introduces extra directory indirection for relatively few cross-feature UI blocks (`DashboardPage` and `RecommendationsPage`).
+  * At `99` application files (`102` including test files) and `5` features, adding `entities/` + `widgets/` + `pages/` layers introduces extra directory indirection for relatively few cross-feature UI blocks (`DashboardPage` and `RecommendationsPage`).
   * Using Redux Toolkit thunks + `IAppServices` `extraArgument` demonstrates explicit Dependency Inversion and reactive event orchestration (`listenerMiddleware`) cleanly without hiding network mechanics behind query-hook abstractions.
 * **When Alternative B becomes superior**: Once the app grows beyond `10–15` features, multiple parallel teams own distinct slices, or repeated `Item` / `User` UI widgets must be shared across multiple features—at which point extracting `entities/` and migrating data fetching to RTK Query eliminates the boilerplate and cache-sync gaps identified in Section 5.1.
 
@@ -405,7 +406,7 @@ Full FSD expands our 3 layers into **6–7 strict layers** (`app -> processes ->
 | **Server-State Ergonomics** | Imperative `useEffect` + local `useState` in pages | Moderate boilerplate (`AsyncSliceState<T>` + manual thunks and `stale` flags) | **Best-in-class**; automatic deduplication, caching, polling, optimistic updates, zero manual loading flags |
 | **DI & Unit Testability** | Hard; components call concrete `api/*` modules | **Strong** for thunks & presenters via `IAppServices` `extraArgument` and Container/Presenter split | Strong for UI via MSW/query mocks; `IAppServices` DI is less idiomatic in hook-based query caches unless custom `baseQuery` is used |
 | **Bundle Splitting** | Coarse; page imports often pull shared components eagerly | **Strong**; `React.lazy` on `features/*/ui` isolates heavy chunks (e.g., Recharts `325.82 kB` + `33.62 kB`) | **Strong**; natural route/widget code splitting |
-| **Boilerplate & Onboarding** | Lowest upfront setup; degrades quickly as app grows | **Balanced** for `5` domains (`~99` files); moderate Redux ceremony | Highest structural ceremony (`6` layers); requires team familiarity with FSD rules & lint enforcement |
+| **Boilerplate & Onboarding** | Lowest upfront setup; degrades quickly as app grows | **Balanced** for `5` domains (`~100` files); moderate Redux ceremony | Highest structural ceremony (`6` layers); requires team familiarity with FSD rules & lint enforcement |
 | **Scalability Ceiling** | Breaks down around ~20–30 components | Scales well up to ~10–15 features; bottlenecks on single `listenerMiddleware.ts` & manual cache sync | Scales cleanly to large multi-squad enterprise SPAs (`20+` features) |
 
 ---

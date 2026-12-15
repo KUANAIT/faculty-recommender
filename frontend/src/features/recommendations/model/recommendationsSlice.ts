@@ -1,7 +1,11 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { IAppServices } from "@/shared/api";
 import {
+  beginRequest,
   createAsyncState,
+  isLatestRequest,
+  rejectRequest,
+  resolveRequest,
   type AsyncSliceState,
   type EvaluationResult,
   type Interaction,
@@ -150,19 +154,17 @@ const recommendationsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchRecommendations.pending, (state) => {
-        state.feed.status = "loading";
-        state.feed.error = null;
+      .addCase(fetchRecommendations.pending, (state, action) => {
+        beginRequest(state.feed, action);
       })
       .addCase(fetchRecommendations.fulfilled, (state, action) => {
-        state.feed.data = action.payload;
-        state.feed.status = "succeeded";
-        state.feed.lastUpdated = Date.now();
+        if (!isLatestRequest(state.feed, action)) return;
+        resolveRequest(state.feed, action.payload);
         state.stale = false;
       })
       .addCase(fetchRecommendations.rejected, (state, action) => {
-        state.feed.status = "failed";
-        state.feed.error = action.payload ?? "Could not load recommendations.";
+        if (!isLatestRequest(state.feed, action)) return;
+        rejectRequest(state.feed, action.payload ?? "Could not load recommendations.");
       })
       .addCase(fetchTopRecommendations.pending, (state) => {
         state.topPreview.status = "loading";
@@ -178,18 +180,16 @@ const recommendationsSlice = createSlice({
         state.topPreview.status = "failed";
         state.topPreview.error = action.payload ?? "Could not load recommendations.";
       })
-      .addCase(fetchInteractionHistory.pending, (state) => {
-        state.history.status = "loading";
-        state.history.error = null;
+      .addCase(fetchInteractionHistory.pending, (state, action) => {
+        beginRequest(state.history, action);
       })
       .addCase(fetchInteractionHistory.fulfilled, (state, action) => {
-        state.history.data = action.payload;
-        state.history.status = "succeeded";
-        state.history.lastUpdated = Date.now();
+        if (!isLatestRequest(state.history, action)) return;
+        resolveRequest(state.history, action.payload);
       })
       .addCase(fetchInteractionHistory.rejected, (state, action) => {
-        state.history.status = "failed";
-        state.history.error = action.payload ?? "Could not load history.";
+        if (!isLatestRequest(state.history, action)) return;
+        rejectRequest(state.history, action.payload ?? "Could not load history.");
       })
       .addCase(recordRecommendationInteraction.pending, (state, action) => {
         state.busyItemId = action.meta.arg.itemId;

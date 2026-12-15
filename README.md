@@ -98,6 +98,10 @@ npm run dev      # Start Vite development server
 npm run build    # Build production bundle into frontend/dist
 npm run preview  # Preview production build locally
 npm run format   # Format code with oxfmt
+npm test                 # Vitest: slice state machine, race guard, cross-feature listeners
+npm run check:boundaries # Fails on app -> features -> shared rule violations or cross-feature imports
+npm run typecheck        # tsc --noEmit
+npm run verify           # typecheck + boundaries + tests (run before committing)
 ```
 
 ## Demo Accounts
@@ -122,6 +126,8 @@ FacultyRecommender/
 │  ├─ package.json
 │  ├─ tsconfig.json
 │  ├─ vite.config.ts
+│  ├─ vitest.config.ts               jsdom test environment (reuses Vite aliases)
+│  ├─ scripts/check-boundaries.mjs   Zero-dependency layer/feature boundary checker
 │  └─ src/
 │     ├─ index.css                   Tailwind CSS 4 entry & theme styles
 │     ├─ main.tsx                    React root mount point
@@ -180,6 +186,7 @@ FacultyRecommender/
 │     │     ├─ model/recommendationsSlice.ts
 │     │     ├─ index.ts              Public state, thunks, selectors & service factory
 │     │     └─ ui.ts                 Lazy-loaded route/widget containers
+│     ├─ test/fakeServices.ts        In-memory IAppServices injected into stores under test
 │     └─ shared/                     Domain-agnostic infrastructure, contracts & UI primitives
 │        ├─ api/                     httpClient, normalizers, serviceContracts, interactionsService
 │        ├─ constants/               academic.ts (departments, positions, KPI labels, item types)
