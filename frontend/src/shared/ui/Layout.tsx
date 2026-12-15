@@ -7,10 +7,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Cpu,
   Gauge,
   LogOut,
   Menu,
-  PanelLeftClose,
   Settings2,
   Sparkles,
   UserRound,
@@ -30,7 +30,7 @@ const adminNav = [
   { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/admin/items", label: "Catalog items", icon: Boxes },
   { to: "/admin/kpi-norms", label: "KPI norms", icon: Settings2 },
-  { to: "/admin/recommender", label: "Recommender", icon: PanelLeftClose },
+  { to: "/admin/recommender", label: "Recommender", icon: Cpu },
 ];
 
 export interface AppShellLayoutProps {
