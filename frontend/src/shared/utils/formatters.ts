@@ -1,14 +1,30 @@
 import { KPI_LABELS } from "@/shared/constants";
 import type { ItemType } from "@/shared/types";
 
+// Intl formatters are expensive to construct (locale negotiation, pattern compilation).
+// One shared instance per format; the baseline variant built a new one on every call.
+const dateFormatter = new Intl.DateTimeFormat("en", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const currencyFormatter = new Intl.NumberFormat("en", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+const numberFormatter = new Intl.NumberFormat("en");
+
 export function formatDate(value?: string): string {
-  return value
-    ? new Intl.DateTimeFormat("en", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      }).format(new Date(value))
-    : "Not specified";
+  return value ? dateFormatter.format(new Date(value)) : "Not specified";
+}
+
+export function formatCurrency(value?: number | null): string {
+  return value ? currencyFormatter.format(value) : "Free";
+}
+
+export function formatNumber(value?: number | null): string {
+  return numberFormatter.format(value ?? 0);
 }
 
 export function formatDeadline(

@@ -1,18 +1,13 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Bookmark, Check, ExternalLink, Send, Star, X } from "lucide-react";
 import type { Item, ItemStatistics, Outcome } from "@/shared/types";
-import { Badge, Button, Card, EmptyState, ItemIcon, PageHeader } from "@/shared/ui";
+import { Badge, Button, Card, EmptyState, ItemIcon, PageHeader, Skeleton } from "@/shared/ui";
 import { formatDate, formatDeadline, formatType, itemTitle } from "@/shared/utils";
+
+// Recharts (~360 kB) loads only when an item with trend data is opened, not with the
+// catalog chunk that the admin grid and the search page also use.
+const ItemViewsChart = lazy(() => import("./ItemViewsChart"));
 
 export interface ItemDetailsViewProps {
   item: Item;
@@ -214,27 +209,9 @@ export function ItemDetailsView({
             <h2 className="font-bold text-slate-900">Engagement over time</h2>
             <div className="mt-5 h-64">
               {chart.length ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={chart}>
-                    <defs>
-                      <linearGradient id="views" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#0f766e" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#0f766e" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
-                    <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="#94a3b8" />
-                    <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" />
-                    <Tooltip />
-                    <Area
-                      type="monotone"
-                      dataKey="views"
-                      stroke="#0f766e"
-                      fill="url(#views)"
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <Suspense fallback={<Skeleton className="h-full" />}>
+                  <ItemViewsChart data={chart} />
+                </Suspense>
               ) : (
                 <EmptyState
                   title="No trend data yet"

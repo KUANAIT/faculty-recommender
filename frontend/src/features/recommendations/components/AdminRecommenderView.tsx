@@ -1,21 +1,16 @@
 import { Activity, RefreshCw } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { lazy, Suspense } from "react";
 import type {
   AsyncSliceState,
   EvaluationMetrics,
   EvaluationResult,
   RebuildResult,
 } from "@/shared/types";
-import { Button, Card, Input, PageHeader } from "@/shared/ui";
+import { Button, Card, Input, PageHeader, Skeleton } from "@/shared/ui";
+
+// Recharts loads with the evaluation result, not with the recommendations chunk that the
+// dashboard widget, feed and history pages share.
+const EvaluationChart = lazy(() => import("./EvaluationChart"));
 
 export interface AdminRecommenderViewProps {
   k: number;
@@ -152,17 +147,9 @@ export function AdminRecommenderView({
               </table>
             </div>
             <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="metric" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="CF" fill="#0f766e" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Popular" fill="#94a3b8" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <Suspense fallback={<Skeleton className="h-full" />}>
+                <EvaluationChart data={chartData} />
+              </Suspense>
             </div>
           </div>
         </Card>

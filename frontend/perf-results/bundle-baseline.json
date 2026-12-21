@@ -1,0 +1,221 @@
+{
+  "dist": "/home/claude/work/repo/frontend/dist-baseline",
+  "chunks": [
+    {
+      "file": "assets/index-3hBWEtNH.js",
+      "name": "index",
+      "isEntry": true,
+      "isDynamic": false,
+      "raw": 858473,
+      "gzip": 247938
+    }
+  ],
+  "initialFiles": [
+    {
+      "file": "assets/index-3hBWEtNH.js",
+      "name": "index",
+      "isEntry": true,
+      "isDynamic": false,
+      "raw": 858473,
+      "gzip": 247938
+    }
+  ],
+  "initialTotal": {
+    "raw": 858473,
+    "gzip": 247938
+  },
+  "total": {
+    "raw": 858473,
+    "gzip": 247938
+  },
+  "entryComposition": [
+    [
+      "recharts",
+      263517
+    ],
+    [
+      "react-dom",
+      207208
+    ],
+    [
+      "react-router",
+      92143
+    ],
+    [
+      "src/features/catalog",
+      39818
+    ],
+    [
+      "src/features/recommendations",
+      22083
+    ],
+    [
+      "d3-shape",
+      21363
+    ],
+    [
+      "lucide-react",
+      15110
+    ],
+    [
+      "src/features/auth",
+      14792
+    ],
+    [
+      "d3-scale",
+      14295
+    ],
+    [
+      "es-toolkit",
+      14147
+    ],
+    [
+      "@reduxjs/toolkit",
+      14104
+    ],
+    [
+      "decimal.js-light",
+      12914
+    ],
+    [
+      "src/features/analytics",
+      12538
+    ],
+    [
+      "immer",
+      10955
+    ],
+    [
+      "src/shared/ui",
+      10171
+    ],
+    [
+      "d3-color",
+      10130
+    ],
+    [
+      "src/features/notifications",
+      9787
+    ],
+    [
+      "d3-time-format",
+      9112
+    ],
+    [
+      "react",
+      8138
+    ],
+    [
+      "d3-format",
+      4885
+    ],
+    [
+      "d3-time",
+      4556
+    ],
+    [
+      "src/shared/api",
+      4288
+    ],
+    [
+      "d3-array",
+      4198
+    ],
+    [
+      "src/app/store",
+      3793
+    ],
+    [
+      "d3-interpolate",
+      3546
+    ],
+    [
+      "scheduler",
+      3467
+    ],
+    [
+      "react-redux",
+      2905
+    ],
+    [
+      "[unmapped]",
+      2769
+    ],
+    [
+      "redux",
+      2765
+    ],
+    [
+      "eventemitter3",
+      2735
+    ],
+    [
+      "d3-path",
+      2423
+    ],
+    [
+      "reselect",
+      2338
+    ],
+    [
+      "use-sync-external-store",
+      2265
+    ],
+    [
+      "src/app/router.baseline.tsx",
+      1259
+    ],
+    [
+      "src/shared/constants",
+      1080
+    ],
+    [
+      "src/shared/utils",
+      754
+    ],
+    [
+      "react-is",
+      747
+    ],
+    [
+      "src/app/layouts",
+      568
+    ],
+    [
+      "src/app/pages",
+      377
+    ],
+    [
+      "src/shared/types",
+      371
+    ],
+    [
+      "clsx",
+      363
+    ],
+    [
+      "src/shared/hooks",
+      277
+    ],
+    [
+      "src/app/providers",
+      224
+    ],
+    [
+      "src/app/App.tsx",
+      163
+    ],
+    [
+      "redux-thunk",
+      107
+    ],
+    [
+      "src/main.tsx",
+      107
+    ],
+    [
+      "tiny-invariant",
+      65
+    ]
+  ]
+}

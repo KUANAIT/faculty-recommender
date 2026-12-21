@@ -21,6 +21,7 @@ Modular Single Page Application (SPA) for university faculty development, academ
 |---|---|
 | `docs/Architecture.md` | System and frontend module architecture |
 | `docs/API.md` | REST API specification (21 endpoints with request/response examples) |
+| `docs/Performance.md` | Assignment 2: performance profiling, baseline vs optimised builds, how to reproduce the measurements |
 | Swagger UI | `http://localhost:5080/swagger` (interactive API explorer when backend is running) |
 
 ## Requirements
@@ -77,6 +78,9 @@ dotnet run --project FacultyRecommender.Api -- seed
 
 # Drop collections and regenerate demo data from scratch
 dotnet run --project FacultyRecommender.Api -- seed --reset
+
+# Larger catalogue for the performance study: 2,000 items (500 x scale/2)
+dotnet run --project FacultyRecommender.Api -- seed --reset --scale 8
 ```
 
 ### 3. Frontend SPA Setup
@@ -103,6 +107,17 @@ npm run check:boundaries # Fails on app -> features -> shared rule violations or
 npm run typecheck        # tsc --noEmit
 npm run verify           # typecheck + boundaries + tests (run before committing)
 ```
+
+#### Performance study (Assignment 2)
+
+```bash
+npm run dev:baseline      # initial, unoptimised version (REST API)
+npm run dev:mock          # optimised version on in-memory data, no backend needed (?items=N)
+npm run dev:mock:baseline # initial version on the same in-memory data
+npm run perf:build && npm run perf:runtime && npm run perf:lighthouse   # reproduce the measurements
+```
+
+Details and results: `docs/Performance.md`.
 
 ## Demo Accounts
 

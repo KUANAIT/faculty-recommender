@@ -13,6 +13,11 @@ import {
   selectAdminCatalogMutation,
 } from "../model/catalogSlice";
 
+/**
+ * Admin catalog page. Every handler passed down is a stable useCallback reference so the
+ * memoised view and grid can skip renders; grid state (filters, sort, selection) lives in
+ * the grid itself rather than here.
+ */
 export function AdminItemsContainer() {
   const dispatch = useFeatureDispatch();
   const listState = useFeatureSelector(selectAdminCatalogItems);
@@ -30,35 +35,51 @@ export function AdminItemsContainer() {
     load();
   }, [load]);
 
-  const openCreate = () => {
+  const openCreate = useCallback(() => {
     dispatch(clearAdminErrors());
     setEditingItem(null);
     setModalOpen(true);
-  };
+  }, [dispatch]);
 
-  const openEdit = (item: Item) => {
-    dispatch(clearAdminErrors());
-    setEditingItem(item);
-    setModalOpen(true);
-  };
+  const openEdit = useCallback(
+    (item: Item) => {
+      dispatch(clearAdminErrors());
+      setEditingItem(item);
+      setModalOpen(true);
+    },
+    [dispatch],
+  );
 
-  const closeModal = () => {
-    setModalOpen(false);
-  };
+  const closeModal = useCallback(() => setModalOpen(false), []);
 
-  const submitForm = async (payload: UpsertItemRequest) => {
-    const action = await dispatch(
-      saveAdminItem({ id: editingItem?.id, payload }),
-    );
-    if (saveAdminItem.fulfilled.match(action)) {
-      setModalOpen(false);
-    }
-  };
+  const submitForm = useCallback(
+    async (payload: UpsertItemRequest) => {
+      const action = await dispatch(saveAdminItem({ id: editingItem?.id, payload }));
+      if (saveAdminItem.fulfilled.match(action)) setModalOpen(false);
+    },
+    [dispatch, editingItem],
+  );
 
-  const handleDelete = (item: Item) => {
-    if (!window.confirm(`Delete “${itemTitle(item)}”?`)) return;
-    void dispatch(deleteAdminItem(item.id));
-  };
+  const handleDelete = useCallback(
+    (item: Item) => {
+      if (!window.confirm(`Delete “${itemTitle(item)}”?`)) return;
+      void dispatch(deleteAdminItem(item.id));
+    },
+    [dispatch],
+  );
+
+  const handleDeleteMany = useCallback(
+    (ids: string[]) => {
+      if (!window.confirm(`Delete ${ids.length} items?`)) return;
+      ids.forEach((id) => void dispatch(deleteAdminItem(id)));
+    },
+    [dispatch],
+  );
+
+  const handleSubmit = useCallback(
+    (payload: UpsertItemRequest) => void submitForm(payload),
+    [submitForm],
+  );
 
   return (
     <AdminItemsView
@@ -71,8 +92,9 @@ export function AdminItemsContainer() {
       onOpenCreate={openCreate}
       onOpenEdit={openEdit}
       onCloseModal={closeModal}
-      onSubmitForm={submitForm}
+      onSubmitForm={handleSubmit}
       onDelete={handleDelete}
+      onDeleteMany={handleDeleteMany}
       onRetry={load}
     />
   );

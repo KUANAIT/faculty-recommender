@@ -108,8 +108,17 @@ export const fetchAdminItems = createAsyncThunk<Item[], void, CatalogThunkConfig
   "catalog/fetchAdminItems",
   async (_, { extra, rejectWithValue }) => {
     try {
-      const res = await extra.catalog.list({ pageSize: 100 });
-      return res.items;
+      // The API caps pageSize at 100; the admin grid needs the whole catalog (2,000+ items),
+      // so read page 1, then fetch the remaining pages in parallel.
+      const pageSize = 100;
+      const first = await extra.catalog.list({ page: 1, pageSize });
+      const pages = first.totalPages ?? Math.ceil(first.total / pageSize);
+      const rest = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+          extra.catalog.list({ page: i + 2, pageSize }),
+        ),
+      );
+      return [first, ...rest].flatMap((res) => res.items);
     } catch (error) {
       return rejectWithValue(toRejectError(error, "Could not load catalog items."));
     }

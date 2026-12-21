@@ -1,0 +1,289 @@
+{
+  "dist": "/home/claude/work/repo/frontend/dist",
+  "chunks": [
+    {
+      "file": "assets/vendor-charts-CVJbG86n.js",
+      "name": "vendor-charts",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 372310,
+      "gzip": 101435
+    },
+    {
+      "file": "assets/vendor-react-C1iE8mnY.js",
+      "name": "vendor-react",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 218804,
+      "gzip": 67433
+    },
+    {
+      "file": "assets/vendor-router-DHDz_pCC.js",
+      "name": "vendor-router",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 92081,
+      "gzip": 30101
+    },
+    {
+      "file": "assets/ui-Cqt5lnyN.js",
+      "name": "ui",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 49025,
+      "gzip": 15161
+    },
+    {
+      "file": "assets/index-FCvyiHAN.js",
+      "name": "index",
+      "isEntry": true,
+      "isDynamic": false,
+      "raw": 42858,
+      "gzip": 12056
+    },
+    {
+      "file": "assets/vendor-state-EzCSinrO.js",
+      "name": "vendor-state",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 35530,
+      "gzip": 13097
+    },
+    {
+      "file": "assets/ui-DSA_s8QY.js",
+      "name": "ui",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 20781,
+      "gzip": 7255
+    },
+    {
+      "file": "assets/ui-uru6lSEe.js",
+      "name": "ui",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 20359,
+      "gzip": 6093
+    },
+    {
+      "file": "assets/ui-BefHs8K6.js",
+      "name": "ui",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 10862,
+      "gzip": 3182
+    },
+    {
+      "file": "assets/ui-D434JEs3.js",
+      "name": "ui",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 10630,
+      "gzip": 3527
+    },
+    {
+      "file": "assets/AdminItemForm-Chu04A16.js",
+      "name": "AdminItemForm",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 8133,
+      "gzip": 2374
+    },
+    {
+      "file": "assets/hooks-DiLqXsYs.js",
+      "name": "hooks",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 3052,
+      "gzip": 1564
+    },
+    {
+      "file": "assets/star-D3fG5ZTU.js",
+      "name": "star",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 1115,
+      "gzip": 585
+    },
+    {
+      "file": "assets/ItemViewsChart-B0zvh5CF.js",
+      "name": "ItemViewsChart",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 868,
+      "gzip": 477
+    },
+    {
+      "file": "assets/rolldown-runtime-XKyaHtl9.js",
+      "name": "rolldown-runtime",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 726,
+      "gzip": 429
+    },
+    {
+      "file": "assets/EvaluationChart-DRI66Vad.js",
+      "name": "EvaluationChart",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 594,
+      "gzip": 367
+    },
+    {
+      "file": "assets/DashboardPage-DMOaS-xk.js",
+      "name": "DashboardPage",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 573,
+      "gzip": 388
+    },
+    {
+      "file": "assets/save-CFtL3qUy.js",
+      "name": "save",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 395,
+      "gzip": 282
+    },
+    {
+      "file": "assets/RecommendationsPage-BEQlqHTi.js",
+      "name": "RecommendationsPage",
+      "isEntry": false,
+      "isDynamic": true,
+      "raw": 315,
+      "gzip": 235
+    },
+    {
+      "file": "assets/arrow-right-CjA9pX6-.js",
+      "name": "arrow-right",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 240,
+      "gzip": 219
+    }
+  ],
+  "initialFiles": [
+    {
+      "file": "assets/index-FCvyiHAN.js",
+      "name": "index",
+      "isEntry": true,
+      "isDynamic": false,
+      "raw": 42858,
+      "gzip": 12056
+    },
+    {
+      "file": "assets/rolldown-runtime-XKyaHtl9.js",
+      "name": "rolldown-runtime",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 726,
+      "gzip": 429
+    },
+    {
+      "file": "assets/hooks-DiLqXsYs.js",
+      "name": "hooks",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 3052,
+      "gzip": 1564
+    },
+    {
+      "file": "assets/ui-DSA_s8QY.js",
+      "name": "ui",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 20781,
+      "gzip": 7255
+    },
+    {
+      "file": "assets/vendor-react-C1iE8mnY.js",
+      "name": "vendor-react",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 218804,
+      "gzip": 67433
+    },
+    {
+      "file": "assets/vendor-router-DHDz_pCC.js",
+      "name": "vendor-router",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 92081,
+      "gzip": 30101
+    },
+    {
+      "file": "assets/vendor-state-EzCSinrO.js",
+      "name": "vendor-state",
+      "isEntry": false,
+      "isDynamic": false,
+      "raw": 35530,
+      "gzip": 13097
+    }
+  ],
+  "initialTotal": {
+    "raw": 413832,
+    "gzip": 131935
+  },
+  "total": {
+    "raw": 889251,
+    "gzip": 266260
+  },
+  "entryComposition": [
+    [
+      "src/features/notifications",
+      9786
+    ],
+    [
+      "src/features/catalog",
+      5200
+    ],
+    [
+      "src/features/auth",
+      4485
+    ],
+    [
+      "src/features/recommendations",
+      4137
+    ],
+    [
+      "src/app/store",
+      3721
+    ],
+    [
+      "src/app/router.tsx",
+      3182
+    ],
+    [
+      "src/shared/api",
+      3052
+    ],
+    [
+      "src/features/analytics",
+      2793
+    ],
+    [
+      "[unmapped]",
+      2113
+    ],
+    [
+      "lucide-react",
+      1496
+    ],
+    [
+      "src/app/layouts",
+      561
+    ],
+    [
+      "src/app/providers",
+      223
+    ],
+    [
+      "src/app/App.tsx",
+      163
+    ],
+    [
+      "src/main.tsx",
+      107
+    ]
+  ]
+}

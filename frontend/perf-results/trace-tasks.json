@@ -1,0 +1,320 @@
+{
+  "baseline": {
+    "traceStartEpochMs": 1797808418638.5,
+    "tasks": [
+      {
+        "startMs": 0,
+        "durMs": 9.4
+      },
+      {
+        "startMs": 15.9,
+        "durMs": 105.6
+      },
+      {
+        "startMs": 131.7,
+        "durMs": 6.9
+      },
+      {
+        "startMs": 160.8,
+        "durMs": 19.5
+      },
+      {
+        "startMs": 184.3,
+        "durMs": 63.1
+      },
+      {
+        "startMs": 250,
+        "durMs": 41.7
+      },
+      {
+        "startMs": 296,
+        "durMs": 40.6
+      },
+      {
+        "startMs": 338.8,
+        "durMs": 39.7
+      },
+      {
+        "startMs": 379.4,
+        "durMs": 1634.1
+      },
+      {
+        "startMs": 2013.6,
+        "durMs": 342.3
+      },
+      {
+        "startMs": 2360.5,
+        "durMs": 1009.2
+      },
+      {
+        "startMs": 3369.7,
+        "durMs": 191.4
+      },
+      {
+        "startMs": 3564.3,
+        "durMs": 33.9
+      },
+      {
+        "startMs": 3598.2,
+        "durMs": 319.9
+      },
+      {
+        "startMs": 3918.1,
+        "durMs": 61.8
+      },
+      {
+        "startMs": 3981.6,
+        "durMs": 19.2
+      },
+      {
+        "startMs": 4000.8,
+        "durMs": 5.1
+      },
+      {
+        "startMs": 4073.3,
+        "durMs": 120.6
+      },
+      {
+        "startMs": 4194,
+        "durMs": 38
+      },
+      {
+        "startMs": 4231.9,
+        "durMs": 9.3
+      },
+      {
+        "startMs": 4241.9,
+        "durMs": 5.9
+      },
+      {
+        "startMs": 4253.2,
+        "durMs": 6.9
+      },
+      {
+        "startMs": 5279.3,
+        "durMs": 6.2
+      },
+      {
+        "startMs": 5558.5,
+        "durMs": 23.6
+      },
+      {
+        "startMs": 5605.7,
+        "durMs": 166.2
+      },
+      {
+        "startMs": 5772,
+        "durMs": 41.6
+      },
+      {
+        "startMs": 5817.2,
+        "durMs": 10.1
+      },
+      {
+        "startMs": 5842.8,
+        "durMs": 36.5
+      },
+      {
+        "startMs": 5880.5,
+        "durMs": 35.2
+      },
+      {
+        "startMs": 5915.8,
+        "durMs": 33.4
+      }
+    ],
+    "totalBusyMs": 4477.3,
+    "longTasks": 10
+  },
+  "optimized": {
+    "traceStartEpochMs": 1797808429461.8,
+    "tasks": [
+      {
+        "startMs": 0,
+        "durMs": 6.7
+      },
+      {
+        "startMs": 38.2,
+        "durMs": 42.3
+      },
+      {
+        "startMs": 81.1,
+        "durMs": 11.1
+      },
+      {
+        "startMs": 92.2,
+        "durMs": 8.3
+      },
+      {
+        "startMs": 110.8,
+        "durMs": 37.7
+      },
+      {
+        "startMs": 148.5,
+        "durMs": 9.9
+      },
+      {
+        "startMs": 172.8,
+        "durMs": 22.9
+      },
+      {
+        "startMs": 196.8,
+        "durMs": 8.5
+      },
+      {
+        "startMs": 210.3,
+        "durMs": 6.1
+      },
+      {
+        "startMs": 216.5,
+        "durMs": 10.6
+      },
+      {
+        "startMs": 227.2,
+        "durMs": 8.5
+      },
+      {
+        "startMs": 235.8,
+        "durMs": 10.6
+      },
+      {
+        "startMs": 246.5,
+        "durMs": 5.8
+      },
+      {
+        "startMs": 253.4,
+        "durMs": 6.7
+      },
+      {
+        "startMs": 260.1,
+        "durMs": 11.3
+      },
+      {
+        "startMs": 271.5,
+        "durMs": 21.6
+      },
+      {
+        "startMs": 293.3,
+        "durMs": 17.9
+      },
+      {
+        "startMs": 314.5,
+        "durMs": 15.4
+      },
+      {
+        "startMs": 332.4,
+        "durMs": 7.5
+      },
+      {
+        "startMs": 339.9,
+        "durMs": 9.3
+      },
+      {
+        "startMs": 352.5,
+        "durMs": 6.4
+      },
+      {
+        "startMs": 359.4,
+        "durMs": 5.1
+      },
+      {
+        "startMs": 364.6,
+        "durMs": 22.9
+      },
+      {
+        "startMs": 387.5,
+        "durMs": 16.3
+      },
+      {
+        "startMs": 403.8,
+        "durMs": 7.4
+      },
+      {
+        "startMs": 483.8,
+        "durMs": 8.6
+      },
+      {
+        "startMs": 494.3,
+        "durMs": 6.8
+      },
+      {
+        "startMs": 502.7,
+        "durMs": 6.7
+      },
+      {
+        "startMs": 519.7,
+        "durMs": 13
+      },
+      {
+        "startMs": 647.5,
+        "durMs": 8.6
+      },
+      {
+        "startMs": 656.1,
+        "durMs": 6
+      },
+      {
+        "startMs": 662.8,
+        "durMs": 5.2
+      },
+      {
+        "startMs": 1857.1,
+        "durMs": 19.7
+      },
+      {
+        "startMs": 2017.5,
+        "durMs": 7.8
+      },
+      {
+        "startMs": 2043.6,
+        "durMs": 5.5
+      },
+      {
+        "startMs": 2049.1,
+        "durMs": 27.5
+      },
+      {
+        "startMs": 2076.6,
+        "durMs": 10.5
+      },
+      {
+        "startMs": 2087.2,
+        "durMs": 6.6
+      },
+      {
+        "startMs": 2108.7,
+        "durMs": 5.8
+      },
+      {
+        "startMs": 2124.6,
+        "durMs": 10
+      },
+      {
+        "startMs": 2137.5,
+        "durMs": 7.8
+      },
+      {
+        "startMs": 2151.5,
+        "durMs": 5.6
+      },
+      {
+        "startMs": 2168.4,
+        "durMs": 5
+      },
+      {
+        "startMs": 2185.6,
+        "durMs": 9.8
+      },
+      {
+        "startMs": 2218,
+        "durMs": 5.7
+      },
+      {
+        "startMs": 2235.1,
+        "durMs": 8.3
+      }
+    ],
+    "totalBusyMs": 527.3,
+    "longTasks": 0
+  }
+}

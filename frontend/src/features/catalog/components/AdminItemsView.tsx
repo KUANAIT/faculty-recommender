@@ -1,8 +1,12 @@
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { lazy, memo, Suspense } from "react";
+import { Plus } from "lucide-react";
 import type { AsyncSliceState, Item, UpsertItemRequest } from "@/shared/types";
-import { AsyncStateBoundary, Badge, Button, Card, Modal, PageHeader } from "@/shared/ui";
-import { formatType, itemTitle } from "@/shared/utils";
-import { AdminItemForm } from "./AdminItemForm";
+import { AsyncStateBoundary, Button, Card, Modal, PageHeader, Skeleton } from "@/shared/ui";
+import { AdminItemsGrid } from "./grid/AdminItemsGrid";
+
+// Component-level code splitting: the 430-line editor form loads on first open of the modal.
+const loadItemForm = () => import("./AdminItemForm");
+const AdminItemForm = lazy(() => loadItemForm().then((m) => ({ default: m.AdminItemForm })));
 
 export interface AdminItemsViewProps {
   listState: AsyncSliceState<Item[]>;
@@ -16,13 +20,26 @@ export interface AdminItemsViewProps {
   onCloseModal: () => void;
   onSubmitForm: (payload: UpsertItemRequest) => void;
   onDelete: (item: Item) => void;
+  onDeleteMany: (ids: string[]) => void;
   onRetry: () => void;
 }
 
+function FormFallback() {
+  return (
+    <div className="space-y-3">
+      <Skeleton className="h-11" />
+      <Skeleton className="h-11" />
+      <Skeleton className="h-24" />
+    </div>
+  );
+}
+
 /**
- * Pure presenter for admin catalog CRUD table and modal editor.
+ * Pure presenter for the admin catalog: header, editor modal and the data grid.
+ * The grid is memoised and owns its own filter/sort/selection state, so opening the
+ * modal or typing in the form does not re-render the grid.
  */
-export function AdminItemsView({
+export const AdminItemsView = memo(function AdminItemsView({
   listState,
   modalOpen,
   editingItem,
@@ -34,6 +51,7 @@ export function AdminItemsView({
   onCloseModal,
   onSubmitForm,
   onDelete,
+  onDeleteMany,
   onRetry,
 }: AdminItemsViewProps) {
   return (
@@ -43,7 +61,8 @@ export function AdminItemsView({
         title="Catalog items"
         description="Create, update, and remove opportunities in the faculty catalog."
         actions={
-          <Button onClick={onOpenCreate}>
+          // Warm the editor chunk while the pointer moves to the button.
+          <Button onClick={onOpenCreate} onPointerEnter={() => void loadItemForm()}>
             <Plus className="size-4" />
             New item
           </Button>
@@ -55,14 +74,16 @@ export function AdminItemsView({
         title={editingItem ? "Edit catalog item" : "Add catalog item"}
         onClose={onCloseModal}
       >
-        <AdminItemForm
-          initialItem={editingItem}
-          busy={saving}
-          error={saveError}
-          fieldErrors={fieldErrors}
-          onSubmit={onSubmitForm}
-          onCancel={onCloseModal}
-        />
+        <Suspense fallback={<FormFallback />}>
+          <AdminItemForm
+            initialItem={editingItem}
+            busy={saving}
+            error={saveError}
+            fieldErrors={fieldErrors}
+            onSubmit={onSubmitForm}
+            onCancel={onCloseModal}
+          />
+        </Suspense>
       </Modal>
 
       <AsyncStateBoundary
@@ -74,49 +95,14 @@ export function AdminItemsView({
         emptyDescription="Add opportunities to populate the recommender catalog."
       >
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-400">
-                <tr>
-                  <th className="px-5 py-3">Item</th>
-                  <th className="px-5 py-3">Type</th>
-                  <th className="px-5 py-3">Category</th>
-                  <th className="px-5 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {listState.data.map((item) => (
-                  <tr key={item.id}>
-                    <td className="px-5 py-4 font-semibold text-slate-900">{itemTitle(item)}</td>
-                    <td className="px-5 py-4">
-                      <Badge tone="teal">{formatType(item.type)}</Badge>
-                    </td>
-                    <td className="px-5 py-4 text-slate-600">{item.category}</td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => onOpenEdit(item)}
-                          className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                          aria-label="Edit item"
-                        >
-                          <Pencil className="size-4" />
-                        </button>
-                        <button
-                          onClick={() => onDelete(item)}
-                          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                          aria-label="Delete item"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AdminItemsGrid
+            items={listState.data}
+            onEdit={onOpenEdit}
+            onDelete={onDelete}
+            onDeleteMany={onDeleteMany}
+          />
         </Card>
       </AsyncStateBoundary>
     </div>
   );
-}
+});
