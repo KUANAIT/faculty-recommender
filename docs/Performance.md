@@ -52,7 +52,7 @@ node scripts/perf/trace.mjs   # Chrome traces (DevTools > Performance > Load pro
 
 Results of the run used in the report are committed in `frontend/perf-results/`
 (`runtime-summary.json`, `runtime-raw.json`, `lighthouse-summary.json`, `bundle-*.json`,
-`trace-tasks.json`, `screenshots/`). The Chrome traces (7 MB) stay out of git; `trace.mjs` regenerates them.
+`trace-tasks.json`). The Chrome traces (7 MB) stay out of git; `trace.mjs` regenerates them.
 
 Set `CHROME_PATH` if Chrome is not installed in the default location.
 `?novirt` in a bench build turns virtualisation off (ablation, “memo-only” in the results).

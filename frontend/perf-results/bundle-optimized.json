@@ -1,5 +1,5 @@
 {
-  "dist": "/home/claude/work/repo/frontend/dist",
+  "dist": "dist",
   "chunks": [
     {
       "file": "assets/vendor-charts-CVJbG86n.js",

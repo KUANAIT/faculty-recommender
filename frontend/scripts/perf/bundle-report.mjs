@@ -79,5 +79,5 @@ console.log(`\nEntry chunk composition (${entryFile}):`);
 parts.slice(0, 12).forEach(([k, v]) => console.log(`  ${k.padEnd(40)} ${kb(v).padStart(8)} kB`));
 
 if (jsonOut) {
-  writeFileSync(jsonOut, JSON.stringify({ dist, chunks, initialFiles, initialTotal, total, entryComposition: parts }, null, 2));
+  writeFileSync(jsonOut, JSON.stringify({ dist: path.relative(process.cwd(), dist), chunks, initialFiles, initialTotal, total, entryComposition: parts }, null, 2));
 }

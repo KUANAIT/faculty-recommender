@@ -1,5 +1,5 @@
 {
-  "dist": "/home/claude/work/repo/frontend/dist-baseline",
+  "dist": "dist-baseline",
   "chunks": [
     {
       "file": "assets/index-3hBWEtNH.js",
