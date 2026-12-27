@@ -7,7 +7,8 @@ import { formatKpiLabel } from "@/shared/utils";
 export interface NormsTableProps {
   normsState: AsyncSliceState<KpiNorm[]>;
   savingPosition: string | null;
-  onSave: (position: string, label: string, targets: Record<string, number>) => void;
+  /** Omitted for roles with read-only access. */
+  onSave?: (position: string, label: string, targets: Record<string, number>) => void;
   onRetry: () => void;
 }
 
@@ -45,7 +46,11 @@ export function NormsTable({
       <PageHeader
         eyebrow="Administration"
         title="KPI norms"
-        description="Set expected KPI values for each academic position. Changes affect faculty gap calculations."
+        description={
+          onSave
+            ? "Set expected KPI values for each academic position. Changes affect faculty gap calculations."
+            : "Expected KPI values for each academic position. Only an administrator can change them."
+        }
       />
 
       <AsyncStateBoundary
@@ -82,18 +87,21 @@ export function NormsTable({
                           min="0"
                           step="any"
                           value={value}
+                          disabled={!onSave}
                           onChange={(e) => updateValue(posKey, key, Number(e.target.value))}
                         />
                       </label>
                     ))}
                   </div>
-                  <Button
-                    disabled={savingPosition === posKey}
-                    onClick={() => onSave(posKey, title, targets)}
-                  >
-                    <Save className="size-4" />
-                    {savingPosition === posKey ? "Saving…" : "Save"}
-                  </Button>
+                  {onSave && (
+                    <Button
+                      disabled={savingPosition === posKey}
+                      onClick={() => onSave(posKey, title, targets)}
+                    >
+                      <Save className="size-4" />
+                      {savingPosition === posKey ? "Saving…" : "Save"}
+                    </Button>
+                  )}
                 </div>
               </Card>
             );

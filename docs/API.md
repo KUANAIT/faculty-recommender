@@ -3,7 +3,7 @@
 Base URL: `http://localhost:5080` · Interactive docs: `/swagger` · Format: JSON, field names in camelCase.
 
 **Authentication:** `Authorization: Bearer <token>` (JWT from `/api/auth/login` or `/api/auth/register`).
-Roles: `faculty` (default for registered users) and `admin`.
+Roles: `faculty` (default for registered users), `manager` and `admin`; see `Roles.md`. The API compares the role in the token with the stored role, so after a role change the old token gets `401`.
 
 **Errors** are returned as `ApiError`:
 
@@ -29,7 +29,7 @@ Enum values in JSON, query strings and routes are camelCase (e.g. `seniorLecture
 |---|---|
 | 400 | validation error or broken business rule |
 | 401 | missing / invalid token, wrong password |
-| 403 | wrong role (admin only) or user not eligible |
+| 403 | role without access or user not eligible |
 | 404 | not found (also for ids that are not valid ObjectIds) |
 | 409 | duplicate (e-mail already registered, already applied, already completed) |
 | 503 | database not reachable |
@@ -48,17 +48,19 @@ Enum values in JSON, query strings and routes are camelCase (e.g. `seniorLecture
 | 8 | GET | `/api/items/search` | optional | Search items |
 | 9 | GET | `/api/items/{id}` | optional | Get an item (records a view for logged-in users) |
 | 10 | GET | `/api/items/{id}/stats` | user | Item funnel and rating statistics |
-| 11 | POST | `/api/items` | admin | Create an item |
-| 12 | PUT | `/api/items/{id}` | admin | Update an item |
+| 11 | POST | `/api/items` | manager, admin | Create an item |
+| 12 | PUT | `/api/items/{id}` | manager, admin | Update an item |
 | 13 | DELETE | `/api/items/{id}` | admin | Delete an item |
 | 14 | POST | `/api/interactions` | user | Record an interaction |
-| 15 | GET | `/api/analytics/departments` | user | KPI aggregates by department and university |
-| 16 | GET | `/api/kpi-norms` | user | KPI norms with change history |
+| 15 | GET | `/api/analytics/departments` | manager, admin | KPI aggregates by department and university |
+| 16 | GET | `/api/kpi-norms` | manager, admin | KPI norms with change history |
 | 17 | PUT | `/api/kpi-norms/{position}` | admin | Change the KPI norm of a position |
 | 18 | GET | `/api/recommendations` | user | Personalized recommendations for faculty (CF / popular) |
 | 19 | GET | `/api/items/{id}/similar` | – | Similar opportunities based on collaborative filtering |
 | 20 | POST | `/api/recommendations/rebuild` | admin | Recompute item similarities and update cache version |
 | 21 | GET | `/api/recommendations/evaluate` | admin | Offline recommendation quality evaluation (CF vs popular) |
+| 22 | GET | `/api/users` | admin | User list with roles (`q`, `role`, `page`, `pageSize`) |
+| 23 | PUT | `/api/users/{id}/role` | admin | Change the role of another user: `{ "role": "manager" }` |
 
 Reference values:
 
@@ -237,7 +239,7 @@ Computed from the interaction log with one `$facet` aggregation:
 }
 ```
 
-### POST /api/items (admin) · PUT /api/items/{id} (admin)
+### POST /api/items (manager, admin) · PUT /api/items/{id} (manager, admin)
 
 ```json
 {
@@ -313,7 +315,7 @@ A **successful `complete`** adds the item's `kpiTargets` to the user's KPI recor
 
 ## 5. Analytics
 
-### GET /api/analytics/departments?year=2025
+### GET /api/analytics/departments?year=2025 (manager, admin)
 Default year: last complete year. Aggregates the KPI records of all faculty for the year by department and for the whole university, and compares each person with the norm of their position.
 
 ```json
@@ -339,7 +341,7 @@ Default year: last complete year. Aggregates the KPI records of all faculty for 
 
 ## 6. KPI norms
 
-### GET /api/kpi-norms
+### GET /api/kpi-norms (manager, admin)
 All four norms with `targets`, `validFrom`, `updatedBy` and `history` (previous versions with validity periods).
 
 ### PUT /api/kpi-norms/{position} (admin)

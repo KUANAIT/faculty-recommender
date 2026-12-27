@@ -2,6 +2,7 @@ import { createAnalyticsService } from "@/features/analytics";
 import { createAuthService } from "@/features/auth";
 import { createCatalogService } from "@/features/catalog";
 import { createRecommendationsService } from "@/features/recommendations";
+import { createUsersService } from "@/features/users";
 import {
   createInteractionsService,
   httpClient,
@@ -24,5 +25,6 @@ export function createAppServices(): AppServices {
     recommendations: createRecommendationsService(httpClient),
     interactions: createInteractionsService(httpClient),
     analytics: createAnalyticsService(httpClient),
+    users: createUsersService(httpClient),
   };
 }

@@ -6,6 +6,7 @@ export {
   fetchAdminItems,
   fetchItemDetails,
   recordCatalogInteraction,
+  resetCatalog,
   refreshItemStats,
   saveAdminItem,
   searchCatalogItems,

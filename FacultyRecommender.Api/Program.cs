@@ -49,6 +49,7 @@ builder.Services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 builder.Services.AddSingleton<ITokenService, TokenService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IUserAdminService, UserAdminService>();
 builder.Services.AddScoped<IKpiService, KpiService>();
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IRecommendationService, RecommendationService>();
@@ -78,7 +79,11 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(o => o.TokenValidationParameters = TokenService.CreateValidationParameters(jwtSettings));
+    .AddJwtBearer(o =>
+    {
+        o.TokenValidationParameters = TokenService.CreateValidationParameters(jwtSettings);
+        o.Events = new JwtBearerEvents { OnTokenValidated = CurrentRoleValidation.ValidateAsync };
+    });
 builder.Services.AddAuthorization();
 
 builder.Services.AddEndpointsApiExplorer();

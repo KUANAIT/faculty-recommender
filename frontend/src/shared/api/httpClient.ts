@@ -19,21 +19,6 @@ export const tokenStore = {
   get: (): string | null => localStorage.getItem(TOKEN_KEY),
   set: (token: string): void => localStorage.setItem(TOKEN_KEY, token),
   clear: (): void => localStorage.removeItem(TOKEN_KEY),
-  decodeRole: (): string | undefined => {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (!token) return undefined;
-    try {
-      const encoded = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-      const payload = JSON.parse(atob(encoded)) as Record<string, unknown>;
-      return String(
-        payload.role ||
-          payload["http://schemas.microsoft.com/ws/2008/06/identity/claims/role"] ||
-          "",
-      ).toLowerCase();
-    } catch {
-      return undefined;
-    }
-  },
 };
 
 export function buildQuery(params: object): string {
@@ -86,7 +71,12 @@ export function createHttpClient(config: HttpClientConfig = {}): HttpClient {
       }
 
       if (!response.ok) {
-        let body: ApiErrorBody = { message: `Request failed (${response.status})` };
+        let body: ApiErrorBody = {
+          message:
+            response.status === 403
+              ? "You do not have permission to perform this action."
+              : `Request failed (${response.status})`,
+        };
         try {
           body = await response.json();
         } catch {

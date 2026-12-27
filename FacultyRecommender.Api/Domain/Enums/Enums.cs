@@ -10,6 +10,7 @@ public enum Position { Assistant = 1, SeniorLecturer = 2, AssociateProfessor = 3
 
 public enum Outcome { Success, Fail }
 
-public enum UserRole { Faculty, Admin }
+/// <summary>Stored as a string in MongoDB, so adding a value does not change existing records.</summary>
+public enum UserRole { Faculty, Manager, Admin }
 
 public enum ItemSortBy { Relevance, Deadline, Rating, Popularity, Newest }

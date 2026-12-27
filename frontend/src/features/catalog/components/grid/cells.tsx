@@ -81,7 +81,7 @@ export function RatingCell({ item }: { item: Item }) {
   );
 }
 
-export function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+export function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => void }) {
   return (
     <div className="flex justify-end gap-1">
       <button
@@ -93,14 +93,16 @@ export function RowActions({ onEdit, onDelete }: { onEdit: () => void; onDelete:
       >
         <Pencil className="size-4" />
       </button>
-      <button
-        type="button"
-        onClick={onDelete}
-        className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-        aria-label="Delete item"
-      >
-        <Trash2 className="size-4" />
-      </button>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+          aria-label="Delete item"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      )}
     </div>
   );
 }

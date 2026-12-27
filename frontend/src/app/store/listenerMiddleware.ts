@@ -15,6 +15,7 @@ import {
 import {
   deleteAdminItem,
   recordCatalogInteraction,
+  resetCatalog,
   saveAdminItem,
   type CatalogMutationError,
 } from "@/features/catalog";
@@ -26,6 +27,8 @@ import {
   recordRecommendationInteraction,
   resetRecommendations,
 } from "@/features/recommendations";
+import { changeUserRole, resetUsers } from "@/features/users";
+import { ROLE_LABELS } from "@/shared/constants";
 import type { AppServices } from "./services";
 import type { AppDispatch, RootState } from "./store";
 
@@ -144,6 +147,8 @@ startAppListening({
   effect: (_, listenerApi) => {
     listenerApi.dispatch(resetAnalytics());
     listenerApi.dispatch(resetRecommendations());
+    listenerApi.dispatch(resetCatalog());
+    listenerApi.dispatch(resetUsers());
   },
 });
 
@@ -314,6 +319,34 @@ startAppListening({
         message: action.payload || "Could not save norms.",
         type: "error",
         category: "Analytics",
+      }),
+    );
+  },
+});
+
+// 6. Users -> Notifications.
+startAppListening({
+  actionCreator: changeUserRole.fulfilled,
+  effect: (action, listenerApi) => {
+    const { fullName, role } = action.payload;
+    listenerApi.dispatch(
+      notify({
+        message: `${fullName} is now ${ROLE_LABELS[role]}.`,
+        type: "success",
+        category: "Users",
+      }),
+    );
+  },
+});
+
+startAppListening({
+  actionCreator: changeUserRole.rejected,
+  effect: (action, listenerApi) => {
+    listenerApi.dispatch(
+      notify({
+        message: action.payload || "Could not change the role.",
+        type: "error",
+        category: "Users",
       }),
     );
   },

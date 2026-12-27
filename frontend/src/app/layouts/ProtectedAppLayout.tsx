@@ -1,17 +1,19 @@
-import { Suspense } from "react";
+import { Suspense, useCallback } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   logout,
   selectAuthInitialized,
+  selectCurrentRole,
   selectCurrentUser,
-  selectIsAdmin,
 } from "@/features/auth";
 import {
   NotificationCenterContainer,
   selectUiSettings,
   toggleSidebar,
 } from "@/features/notifications";
+import { hasPermission, type Permission } from "@/shared/constants";
+import { RoleContext } from "@/shared/hooks";
 import { AppShellLayout, PageLoader } from "@/shared/ui";
 
 /**
@@ -22,7 +24,8 @@ export function ProtectedAppLayout() {
   const location = useLocation();
   const user = useAppSelector(selectCurrentUser);
   const initialized = useAppSelector(selectAuthInitialized);
-  const isAdmin = useAppSelector(selectIsAdmin);
+  const role = useAppSelector(selectCurrentRole);
+  const can = useCallback((permission: Permission) => hasPermission(role, permission), [role]);
   const settings = useAppSelector(selectUiSettings);
 
   if (!initialized) {
@@ -40,15 +43,17 @@ export function ProtectedAppLayout() {
   return (
     <AppShellLayout
       user={user}
-      isAdmin={isAdmin}
+      can={can}
       onLogout={() => dispatch(logout())}
       collapsed={settings.sidebarCollapsed}
       onToggleCollapsed={() => dispatch(toggleSidebar())}
       headerActions={<NotificationCenterContainer />}
     >
-      <Suspense fallback={<PageLoader />}>
-        <Outlet />
-      </Suspense>
+      <RoleContext value={role}>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </RoleContext>
     </AppShellLayout>
   );
 }

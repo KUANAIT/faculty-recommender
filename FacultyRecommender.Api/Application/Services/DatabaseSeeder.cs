@@ -14,9 +14,11 @@ public class SeedSettings
     public bool OnStartup { get; set; } = true;
     public string AdminEmail { get; set; } = "admin@university.edu";
     public string AdminPassword { get; set; } = "Admin12345!";
+    public string ManagerEmail { get; set; } = "manager@university.edu";
+    public string ManagerPassword { get; set; } = "Manager12345!";
 }
 
-/// <summary>Startup: indexes → KPI norms and admin (always) → demo data (optional).</summary>
+/// <summary>Startup: indexes → KPI norms, admin and manager (always) → demo data (optional).</summary>
 public class DatabaseSeeder
 {
     private readonly MongoDbContext _db;
@@ -42,6 +44,7 @@ public class DatabaseSeeder
         await _db.EnsureIndexesAsync();
         await SeedNormsAsync();
         await SeedAdminAsync();
+        await SeedManagerAsync();
 
         if (!forceDemoData && !_settings.OnStartup) return;
         if (await _db.Items.CountDocumentsAsync(FilterDefinition<Item>.Empty) > 0)
@@ -62,6 +65,7 @@ public class DatabaseSeeder
         await _db.EnsureIndexesAsync();
         await SeedNormsAsync();
         await SeedAdminAsync();
+        await SeedManagerAsync();
         await SeedDemoDataAsync(scale);
     }
 
@@ -100,19 +104,36 @@ public class DatabaseSeeder
         };
     }
 
-    private async Task SeedAdminAsync()
+    private Task SeedAdminAsync() =>
+        SeedStaffAsync(_settings.AdminEmail, _settings.AdminPassword, UserRole.Admin,
+            new FacultyProfile { FullName = "System Administrator", Position = Position.Professor });
+
+    private Task SeedManagerAsync()
     {
-        var email = _settings.AdminEmail.Trim().ToLowerInvariant();
+        var department = UniversityStructure.Departments[0];
+        return SeedStaffAsync(_settings.ManagerEmail, _settings.ManagerPassword, UserRole.Manager,
+            new FacultyProfile
+            {
+                FullName = "Department Manager",
+                School = department.School,
+                Department = department.Name,
+                Position = Position.AssociateProfessor
+            });
+    }
+
+    private async Task SeedStaffAsync(string rawEmail, string password, UserRole role, FacultyProfile profile)
+    {
+        var email = rawEmail.Trim().ToLowerInvariant();
         if (await _db.Users.Find(u => u.Email == email).AnyAsync()) return;
 
         await _db.Users.InsertOneAsync(new User
         {
             Email = email,
-            PasswordHash = _hasher.Hash(_settings.AdminPassword),
-            Role = UserRole.Admin,
-            Profile = new FacultyProfile { FullName = "System Administrator", Position = Position.Professor }
+            PasswordHash = _hasher.Hash(password),
+            Role = role,
+            Profile = profile
         });
-        _logger.LogInformation("Admin user {Email} created", email);
+        _logger.LogInformation("{Role} user {Email} created", role, email);
     }
 
     private async Task SeedDemoDataAsync(int scale = 1)

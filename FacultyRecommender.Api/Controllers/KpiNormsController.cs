@@ -22,8 +22,9 @@ public class KpiNormsController : ControllerBase
         _recs = recs;
     }
 
-    /// <summary>GET /api/kpi-norms — KPI norms of all positions with change history</summary>
+    /// <summary>GET /api/kpi-norms — KPI norms of all positions with change history (manager, admin)</summary>
     [HttpGet]
+    [Authorize(Roles = RoleNames.Staff)]
     [ProducesResponseType(typeof(List<KpiNormDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll() => Ok(await _kpi.GetNormsAsync());
 

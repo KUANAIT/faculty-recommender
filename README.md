@@ -4,7 +4,7 @@ Modular Single Page Application (SPA) for university faculty development, academ
 
 ## Key Features
 
-* **Authentication & Profile Management** – JWT authentication (`login` / `register`), role-based routes (`faculty` / `admin`), profile editing, and multi-year KPI history.
+* **Authentication & Profile Management** – JWT authentication (`login` / `register`), role-based routes (`faculty` / `manager` / `admin`), profile editing, and multi-year KPI history.
 * **KPI Dashboard & Personalized Discovery** – Current-year KPI gap progress tracking against position norms and personalized opportunity recommendations (journals, grants, courses, conferences).
 * **Opportunity Catalog & Activity History** – Searchable and filterable catalog with detailed item statistics, ratings, and full user interaction lifecycle (`view`, `save`, `apply`, `complete`, `rate`).
 * **Analytics & Data Visualization** – Interactive charts (Recharts) for department KPI norm compliance, university-wide aggregates, item view trends, and recommendation quality metrics.
@@ -20,7 +20,8 @@ Modular Single Page Application (SPA) for university faculty development, academ
 | File | Description |
 |---|---|
 | `docs/Architecture.md` | System and frontend module architecture |
-| `docs/API.md` | REST API specification (21 endpoints with request/response examples) |
+| `docs/API.md` | REST API specification (23 endpoints with request/response examples) |
+| `docs/Roles.md` | Assignment 3: role and permission specification, how access control is enforced and tested |
 | `docs/Performance.md` | Assignment 2: performance profiling, baseline vs optimised builds, how to reproduce the measurements |
 | Swagger UI | `http://localhost:5080/swagger` (interactive API explorer when backend is running) |
 
@@ -50,6 +51,7 @@ Fill in `.env` (double underscores map to nested configuration sections):
 | `Jwt__Secret` | Random signing secret (**at least 32 characters**) |
 | `Jwt__ExpiresMinutes` | JWT lifetime in minutes (default: `240`) |
 | `Seed__AdminEmail`, `Seed__AdminPassword` | Default administrator credentials created on startup |
+| `Seed__ManagerEmail`, `Seed__ManagerPassword` | Default manager credentials created on startup |
 | `Seed__OnStartup` | `true` to seed demo data automatically when the `items` collection is empty |
 
 > `.env` is git-ignored and should never be committed.
@@ -124,6 +126,7 @@ Details and results: `docs/Performance.md`.
 | Role | Email | Password |
 |---|---|---|
 | Admin | `Seed__AdminEmail` (default `admin@university.edu`) | `Seed__AdminPassword` (default `Admin12345!`) |
+| Manager | `Seed__ManagerEmail` (default `manager@university.edu`) | `Seed__ManagerPassword` (default `Manager12345!`) |
 | Faculty (demo user with open KPI gaps) | `demo@university.edu` | `Demo12345!` |
 | Other seeded faculty | Any email from the seeded `users` collection | `Password123!` |
 

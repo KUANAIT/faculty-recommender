@@ -65,6 +65,30 @@ public record UpdateProfileRequest
     [MaxLength(10)] public List<string>? ResearchAreas { get; init; }
 }
 
+/// <summary>Row of the user administration list. KPI history and personal profile details are left out on purpose.</summary>
+public record UserSummaryDto(
+    string Id,
+    string Email,
+    string FullName,
+    string Department,
+    UserRole Role,
+    DateTime? LastLoginAt);
+
+public record UserListQuery
+{
+    /// <summary>Part of the name or e-mail, case-insensitive.</summary>
+    [StringLength(100)] public string? Q { get; init; }
+    public UserRole? Role { get; init; }
+    [Range(1, int.MaxValue)] public int Page { get; init; } = 1;
+    [Range(1, 100)] public int PageSize { get; init; } = 20;
+}
+
+public record UpdateUserRoleRequest
+{
+    /// <summary>faculty, manager or admin.</summary>
+    [Required, EnumDataType(typeof(UserRole))] public UserRole? Role { get; init; }
+}
+
 public record HistoryEntryDto(
     string InteractionId,
     InteractionType Type,

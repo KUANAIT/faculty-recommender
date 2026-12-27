@@ -174,6 +174,8 @@ const catalogSlice = createSlice({
   name: "catalog",
   initialState,
   reducers: {
+    /** Session cleanup: the next user of this browser must not see the previous user's data. */
+    resetCatalog: () => initialState,
     clearAdminErrors(state) {
       state.adminMutation.error = null;
       state.adminFieldErrors = {};
@@ -228,18 +230,16 @@ const catalogSlice = createSlice({
       .addCase(recordCatalogInteraction.rejected, (state) => {
         state.interactionBusy = false;
       })
-      .addCase(fetchAdminItems.pending, (state) => {
-        state.adminList.status = "loading";
-        state.adminList.error = null;
+      .addCase(fetchAdminItems.pending, (state, action) => {
+        beginRequest(state.adminList, action);
       })
       .addCase(fetchAdminItems.fulfilled, (state, action) => {
-        state.adminList.data = action.payload;
-        state.adminList.status = "succeeded";
-        state.adminList.lastUpdated = Date.now();
+        if (!isLatestRequest(state.adminList, action)) return;
+        resolveRequest(state.adminList, action.payload);
       })
       .addCase(fetchAdminItems.rejected, (state, action) => {
-        state.adminList.status = "failed";
-        state.adminList.error = action.payload?.message ?? "Could not load catalog items.";
+        if (!isLatestRequest(state.adminList, action)) return;
+        rejectRequest(state.adminList, action.payload?.message ?? "Could not load catalog items.");
       })
       .addCase(saveAdminItem.pending, (state) => {
         state.adminMutation.status = "loading";
@@ -269,7 +269,7 @@ const catalogSlice = createSlice({
   },
 });
 
-export const { clearAdminErrors } = catalogSlice.actions;
+export const { clearAdminErrors, resetCatalog } = catalogSlice.actions;
 export const catalogReducer = catalogSlice.reducer;
 
 type WithCatalog = { catalog: CatalogState };

@@ -3,7 +3,6 @@ using System.Security.Claims;
 using System.Text;
 using FacultyRecommender.Domain;
 using FacultyRecommender.Domain.Entities;
-using FacultyRecommender.Domain.Enums;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -28,7 +27,7 @@ public class TokenService : ITokenService
             new Claim(ClaimTypes.NameIdentifier, user.Id),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Name, user.Profile.FullName),
-            new Claim(ClaimTypes.Role, user.Role == UserRole.Admin ? RoleNames.Admin : RoleNames.Faculty)
+            new Claim(ClaimTypes.Role, RoleNames.From(user.Role))
         };
 
         var token = new JwtSecurityToken(

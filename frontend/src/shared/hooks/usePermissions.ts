@@ -1,28 +1,15 @@
-import { useMemo } from "react";
-import { tokenStore } from "@/shared/api";
+import { createContext, useCallback, useContext } from "react";
+import { hasPermission, type Permission } from "@/shared/constants";
 import type { UserRole } from "@/shared/types";
 
-export interface PermissionsState {
-  role: UserRole | undefined;
-  isAdmin: boolean;
-  isFaculty: boolean;
-  hasRole: (required: UserRole) => boolean;
-}
-
 /**
- * Computes RBAC permission flags purely from the provided role or stored JWT claims.
+ * Role of the signed-in user. ProtectedAppLayout provides it from the auth slice, so features can
+ * check permissions without importing the auth feature. The default (no provider) allows nothing.
  */
-export function usePermissions(userRole?: string | null): PermissionsState {
-  return useMemo(() => {
-    const normalized = (userRole || tokenStore.decodeRole() || "").toLowerCase();
-    const role: UserRole | undefined =
-      normalized === "admin" ? "admin" : normalized === "faculty" ? "faculty" : undefined;
+export const RoleContext = createContext<UserRole | undefined>(undefined);
 
-    return {
-      role,
-      isAdmin: role === "admin",
-      isFaculty: role === "faculty",
-      hasRole: (required: UserRole) => role === required || role === "admin",
-    };
-  }, [userRole]);
+export function usePermissions() {
+  const role = useContext(RoleContext);
+  const can = useCallback((permission: Permission) => hasPermission(role, permission), [role]);
+  return { role, can };
 }

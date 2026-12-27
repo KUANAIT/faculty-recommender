@@ -11,7 +11,7 @@ import { generateItems, requestedItemCount } from "./mockData";
 const base64url = (value: object) =>
   btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 
-/** Unsigned token whose payload marks the session as admin (decodeRole reads it). */
+/** Unsigned placeholder token; the role comes from the mock user, as with the real API. */
 function mockToken(): string {
   return `${base64url({ alg: "none", typ: "JWT" })}.${base64url({ sub: "mock-admin", role: "admin" })}.mock`;
 }
@@ -159,6 +159,21 @@ export function createMockServices(itemCount = requestedItemCount()): IAppServic
       }),
       listNorms: async () => [],
       updateNorm: async (position, data) => ({ position, title: position, targets: data.targets }),
+    },
+    users: {
+      list: async () =>
+        page([
+          {
+            id: adminUser.id,
+            email: adminUser.email,
+            fullName: "Benchmark Admin",
+            department: "Computer Science",
+            role: "admin" as const,
+          },
+        ]),
+      updateRole: async () => {
+        throw new Error("Roles cannot be changed in mock mode.");
+      },
     },
   };
 }

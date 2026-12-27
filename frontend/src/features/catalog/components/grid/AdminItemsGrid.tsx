@@ -31,8 +31,9 @@ import { GridToolbar } from "./GridToolbar";
 export interface AdminItemsGridProps {
   items: Item[];
   onEdit: (item: Item) => void;
-  onDelete: (item: Item) => void;
-  onDeleteMany: (ids: string[]) => void;
+  onDelete?: (item: Item) => void;
+  /** Omitted for roles that may not delete: row selection exists only for bulk delete. */
+  onDeleteMany?: (ids: string[]) => void;
 }
 
 interface ItemRowProps {
@@ -41,9 +42,9 @@ interface ItemRowProps {
   now: number;
   /** Position in the sorted list; the row derives its offset from it (fixed row height). */
   position: number;
-  onToggle: (id: string) => void;
+  onToggle?: (id: string) => void;
   onEdit: (item: Item) => void;
-  onDelete: (item: Item) => void;
+  onDelete?: (item: Item) => void;
 }
 
 /**
@@ -79,13 +80,15 @@ const ItemRow = memo(function ItemRow({
       }`}
     >
       <div role="cell" className="px-2">
-        <input
-          type="checkbox"
-          aria-label={`Select ${item.name}`}
-          checked={selected}
-          onChange={() => onToggle(item.id)}
-          className="rounded border-slate-300 text-teal-600"
-        />
+        {onToggle && (
+          <input
+            type="checkbox"
+            aria-label={`Select ${item.name}`}
+            checked={selected}
+            onChange={() => onToggle(item.id)}
+            className="rounded border-slate-300 text-teal-600"
+          />
+        )}
       </div>
       <div role="cell" className="min-w-0 px-2">
         <TitleCell item={item} />
@@ -109,7 +112,7 @@ const ItemRow = memo(function ItemRow({
         <RatingCell item={item} />
       </div>
       <div role="cell" className="px-2">
-        <RowActions onEdit={() => onEdit(item)} onDelete={() => onDelete(item)} />
+        <RowActions onEdit={() => onEdit(item)} onDelete={onDelete && (() => onDelete(item))} />
       </div>
     </div>
   );
@@ -119,9 +122,9 @@ interface VirtualRowProps {
   rows: Item[];
   selected: ReadonlySet<string>;
   now: number;
-  onToggle: (id: string) => void;
+  onToggle?: (id: string) => void;
   onEdit: (item: Item) => void;
-  onDelete: (item: Item) => void;
+  onDelete?: (item: Item) => void;
 }
 
 /**
@@ -161,7 +164,7 @@ const GridHeader = memo(function GridHeader({
   sort: SortState;
   allSelected: boolean;
   onSort: (key: SortKey) => void;
-  onToggleAll: () => void;
+  onToggleAll?: () => void;
 }) {
   return (
     <div
@@ -177,13 +180,15 @@ const GridHeader = memo(function GridHeader({
           className={`px-2 ${column.align === "right" ? "text-right" : ""}`}
         >
           {i === 0 ? (
-            <input
-              type="checkbox"
-              aria-label="Select all shown items"
-              checked={allSelected}
-              onChange={onToggleAll}
-              className="rounded border-slate-300 text-teal-600"
-            />
+            onToggleAll && (
+              <input
+                type="checkbox"
+                aria-label="Select all shown items"
+                checked={allSelected}
+                onChange={onToggleAll}
+                className="rounded border-slate-300 text-teal-600"
+              />
+            )
           ) : column.key ? (
             <button
               type="button"
@@ -268,14 +273,22 @@ export const AdminItemsGrid = memo(function AdminItemsGrid({
   );
   const onClearSelection = useCallback(() => setSelected(new Set()), []);
   const onDeleteSelected = useCallback(() => {
-    onDeleteMany([...selected]);
+    onDeleteMany?.([...selected]);
     setSelected(new Set());
   }, [onDeleteMany, selected]);
 
+  const selectable = Boolean(onDeleteMany);
   // react-window re-renders the visible rows when rowProps changes identity, so keep it stable.
   const rowProps = useMemo<VirtualRowProps>(
-    () => ({ rows, selected, now, onToggle, onEdit, onDelete }),
-    [rows, selected, now, onToggle, onEdit, onDelete],
+    () => ({
+      rows,
+      selected,
+      now,
+      onToggle: selectable ? onToggle : undefined,
+      onEdit,
+      onDelete,
+    }),
+    [rows, selected, now, selectable, onToggle, onEdit, onDelete],
   );
 
   countRender("AdminItemsGrid");
@@ -299,7 +312,7 @@ export const AdminItemsGrid = memo(function AdminItemsGrid({
             sort={sort}
             allSelected={allSelected}
             onSort={onSort}
-            onToggleAll={onToggleAll}
+            onToggleAll={selectable ? onToggleAll : undefined}
           />
           {rows.length === 0 ? (
             <p className="p-10 text-center text-sm text-slate-500">No items match the filters.</p>
@@ -318,7 +331,7 @@ export const AdminItemsGrid = memo(function AdminItemsGrid({
                     selected={selected.has(item.id)}
                     now={now}
                     position={i}
-                    onToggle={onToggle}
+                    onToggle={selectable ? onToggle : undefined}
                     onEdit={onEdit}
                     onDelete={onDelete}
                   />

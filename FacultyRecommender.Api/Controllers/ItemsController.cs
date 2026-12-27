@@ -59,9 +59,9 @@ public class ItemsController : ControllerBase
     public async Task<IActionResult> GetStatistics(string id) =>
         Ok(await _items.GetStatisticsAsync(id));
 
-    /// <summary>POST /api/items — create an item (admin)</summary>
+    /// <summary>POST /api/items — create an item (manager, admin)</summary>
     [HttpPost]
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.Staff)]
     [ProducesResponseType(typeof(ItemDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ApiError), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Create([FromBody] UpsertItemRequest request)
@@ -70,9 +70,9 @@ public class ItemsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = item.Id }, item);
     }
 
-    /// <summary>PUT /api/items/{id} — replace an item (admin), statistics are kept</summary>
+    /// <summary>PUT /api/items/{id} — replace an item (manager, admin), statistics are kept</summary>
     [HttpPut("{id}")]
-    [Authorize(Roles = RoleNames.Admin)]
+    [Authorize(Roles = RoleNames.Staff)]
     [ProducesResponseType(typeof(ItemDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> Update(string id, [FromBody] UpsertItemRequest request) =>
         Ok(await _items.UpdateAsync(id, request));

@@ -2,7 +2,7 @@ export type ItemType = "journal" | "grant" | "course" | "conference";
 export type InteractionType = "view" | "save" | "apply" | "complete" | "rate";
 export type Outcome = "success" | "fail";
 export type Position = "assistant" | "seniorLecturer" | "associateProfessor" | "professor";
-export type UserRole = "faculty" | "admin";
+export type UserRole = "faculty" | "manager" | "admin";
 export type ItemSortBy = "relevance" | "deadline" | "rating" | "popularity" | "newest";
 
 export interface ApiErrorBody {
@@ -78,6 +78,23 @@ export interface User {
   teachingLoadHours?: number;
   researchAreas?: string[];
   kpis?: KpiValue[];
+}
+
+/** Row of the user administration list (GET /api/users). */
+export interface UserSummary {
+  id: string;
+  email: string;
+  fullName: string;
+  department: string;
+  role: UserRole;
+  lastLoginAt?: string;
+}
+
+export interface UserListParams {
+  q?: string;
+  role?: UserRole;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface UpdateUserRequest {

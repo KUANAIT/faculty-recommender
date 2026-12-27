@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useFeatureDispatch, useFeatureSelector, usePermissions } from "@/shared/hooks";
 import type { Item, UpsertItemRequest } from "@/shared/types";
 import { itemTitle } from "@/shared/utils";
 import { AdminItemsView } from "../components/AdminItemsView";
@@ -20,6 +20,8 @@ import {
  */
 export function AdminItemsContainer() {
   const dispatch = useFeatureDispatch();
+  const { can } = usePermissions();
+  const canDelete = can("items:delete");
   const listState = useFeatureSelector(selectAdminCatalogItems);
   const mutation = useFeatureSelector(selectAdminCatalogMutation);
   const fieldErrors = useFeatureSelector(selectAdminCatalogFieldErrors);
@@ -93,8 +95,8 @@ export function AdminItemsContainer() {
       onOpenEdit={openEdit}
       onCloseModal={closeModal}
       onSubmitForm={handleSubmit}
-      onDelete={handleDelete}
-      onDeleteMany={handleDeleteMany}
+      onDelete={canDelete ? handleDelete : undefined}
+      onDeleteMany={canDelete ? handleDeleteMany : undefined}
       onRetry={load}
     />
   );

@@ -1,4 +1,5 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
+import { parseRole } from "@/shared/constants";
 import { ApiError, tokenStore, type IAppServices } from "@/shared/api";
 import {
   createAsyncState,
@@ -201,8 +202,8 @@ type WithAuth = { auth: AuthState };
 export const selectCurrentUser = (state: WithAuth) => state.auth.user;
 export const selectAuthInitialized = (state: WithAuth) => state.auth.initialized;
 export const selectIsAuthenticated = (state: WithAuth) => Boolean(state.auth.user);
-export const selectIsAdmin = (state: WithAuth) =>
-  state.auth.user?.role?.toLowerCase() === "admin" || tokenStore.decodeRole() === "admin";
+/** The only source of the role is the profile the API returned, never the token in localStorage. */
+export const selectCurrentRole = (state: WithAuth) => parseRole(state.auth.user?.role);
 export const selectAuthRequest = (state: WithAuth) => state.auth.authRequest;
 export const selectAuthFieldErrors = (state: WithAuth) => state.auth.authFieldErrors;
 export const selectProfileRequest = (state: WithAuth) => state.auth.profileRequest;

@@ -18,7 +18,8 @@ public class AuthorizeOperationFilter : IOperationFilter
         if (authorize.Count == 0) return;
 
         operation.Responses.TryAdd("401", new OpenApiResponse { Description = "Unauthorized – missing or invalid token" });
-        if (authorize.Any(a => !string.IsNullOrEmpty(a.Roles)))
-            operation.Responses.TryAdd("403", new OpenApiResponse { Description = "Forbidden – admin role required" });
+        var roles = authorize.Select(a => a.Roles).FirstOrDefault(r => !string.IsNullOrEmpty(r));
+        if (roles is not null)
+            operation.Responses.TryAdd("403", new OpenApiResponse { Description = $"Forbidden – required role: {roles.Replace(",", " or ")}" });
     }
 }

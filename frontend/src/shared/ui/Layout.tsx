@@ -14,8 +14,10 @@ import {
   Settings2,
   Sparkles,
   UserRound,
+  UsersRound,
   X,
 } from "lucide-react";
+import { parseRole, ROLE_LABELS, type Permission } from "@/shared/constants";
 import type { User } from "@/shared/types";
 
 const workspaceNav = [
@@ -26,16 +28,27 @@ const workspaceNav = [
   { to: "/profile", label: "Profile", icon: UserRound },
 ];
 
-const adminNav = [
-  { to: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-  { to: "/admin/items", label: "Catalog items", icon: Boxes },
-  { to: "/admin/kpi-norms", label: "KPI norms", icon: Settings2 },
-  { to: "/admin/recommender", label: "Recommender", icon: Cpu },
+const adminNav: ReadonlyArray<{
+  to: string;
+  label: string;
+  icon: typeof BarChart3;
+  permission: Permission;
+}> = [
+  { to: "/admin/analytics", label: "Analytics", icon: BarChart3, permission: "analytics:view" },
+  { to: "/admin/items", label: "Catalog items", icon: Boxes, permission: "items:edit" },
+  { to: "/admin/kpi-norms", label: "KPI norms", icon: Settings2, permission: "norms:view" },
+  {
+    to: "/admin/recommender",
+    label: "Recommender",
+    icon: Cpu,
+    permission: "recommender:manage",
+  },
+  { to: "/admin/users", label: "Users and roles", icon: UsersRound, permission: "users:manage" },
 ];
 
 export interface AppShellLayoutProps {
   user: User;
-  isAdmin: boolean;
+  can: (permission: Permission) => boolean;
   onLogout: () => void;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
@@ -48,7 +61,7 @@ export interface AppShellLayoutProps {
  */
 export function AppShellLayout({
   user,
-  isAdmin,
+  can,
   onLogout,
   collapsed: controlledCollapsed,
   onToggleCollapsed,
@@ -60,7 +73,8 @@ export function AppShellLayout({
 
   const collapsed = controlledCollapsed ?? internalCollapsed;
   const toggleCollapsed = onToggleCollapsed ?? (() => setInternalCollapsed((c) => !c));
-  const links = isAdmin ? [...workspaceNav, ...adminNav] : workspaceNav;
+  const links = [...workspaceNav, ...adminNav.filter((link) => can(link.permission))];
+  const role = parseRole(user.role);
 
   return (
     <div className="min-h-screen bg-[#f7f8fa] text-slate-800">
@@ -98,7 +112,7 @@ export function AppShellLayout({
           <div className="grid gap-1">
             {links.map(({ to, label, icon: Icon }, index) => (
               <div key={to}>
-                {isAdmin && index === workspaceNav.length && (
+                {index === workspaceNav.length && (
                   <p
                     className={`mb-2 mt-6 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 ${collapsed ? "text-center" : ""}`}
                   >
@@ -135,7 +149,9 @@ export function AppShellLayout({
                     `${user.firstName || ""} ${user.lastName || ""}`.trim() ||
                     user.email}
                 </p>
-                <p className="truncate text-xs text-slate-500">{user.department || user.role}</p>
+                <p className="truncate text-xs text-slate-500">
+                  {[role && ROLE_LABELS[role], user.department].filter(Boolean).join(" · ")}
+                </p>
               </div>
             </div>
           )}

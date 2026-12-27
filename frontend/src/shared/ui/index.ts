@@ -4,6 +4,7 @@ export * from "./Button";
 export * from "./Card";
 export * from "./EmptyState";
 export * from "./Field";
+export * from "./ForbiddenPage";
 export * from "./Input";
 export * from "./ItemIcon";
 export * from "./Layout";

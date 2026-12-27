@@ -20,7 +20,7 @@ public class AnalyticsService : IAnalyticsService
     public AnalyticsService(MongoDbContext db) => _db = db;
 
     /// <summary>
-    /// $match faculty → $project the KPI record of the year → $lookup the norm of the position →
+    /// $match faculty and managers (a promoted faculty member keeps counting) → $project the KPI record of the year → $lookup the norm of the position →
     /// $addFields actual / target / "norm met" → $facet { group by department, group for the university }.
     /// </summary>
     public async Task<DepartmentAnalyticsDto> GetDepartmentAnalyticsAsync(int year)
@@ -41,7 +41,7 @@ public class AnalyticsService : IAnalyticsService
 
         var pipeline = new[]
         {
-            new BsonDocument("$match", new BsonDocument("role", nameof(UserRole.Faculty))),
+            new BsonDocument("$match", new BsonDocument("role", new BsonDocument("$ne", nameof(UserRole.Admin)))),
             new BsonDocument("$project", new BsonDocument
             {
                 { "profile", 1 },

@@ -19,8 +19,9 @@ export interface AdminItemsViewProps {
   onOpenEdit: (item: Item) => void;
   onCloseModal: () => void;
   onSubmitForm: (payload: UpsertItemRequest) => void;
-  onDelete: (item: Item) => void;
-  onDeleteMany: (ids: string[]) => void;
+  /** Omitted when the role may not delete; the grid then hides delete and selection. */
+  onDelete?: (item: Item) => void;
+  onDeleteMany?: (ids: string[]) => void;
   onRetry: () => void;
 }
 
@@ -59,7 +60,7 @@ export const AdminItemsView = memo(function AdminItemsView({
       <PageHeader
         eyebrow="Administration"
         title="Catalog items"
-        description="Create, update, and remove opportunities in the faculty catalog."
+        description="Maintain the opportunities in the faculty catalog."
         actions={
           // Warm the editor chunk while the pointer moves to the button.
           <Button onClick={onOpenCreate} onPointerEnter={() => void loadItemForm()}>

@@ -1,5 +1,5 @@
 import { createBrowserRouter, Link, Navigate } from "react-router";
-import { RequireAdminGuard } from "@/features/auth";
+import { RequirePermission } from "@/features/auth";
 import { AuthContainer, ProfileContainer } from "@/features/auth/ui";
 import { AdminItemsContainer, CatalogContainer, ItemDetailsContainer } from "@/features/catalog/ui";
 import { AdminRecommenderContainer, HistoryContainer } from "@/features/recommendations/ui";
@@ -46,13 +46,25 @@ export const router = createBrowserRouter([
       { path: "profile", element: <ProfileContainer /> },
       {
         path: "admin",
-        Component: RequireAdminGuard,
+        element: <RequirePermission permission="admin:access" />,
         children: [
           { index: true, element: <Navigate to="analytics" replace /> },
-          { path: "analytics", element: <AdminAnalyticsContainer /> },
-          { path: "items", element: <AdminItemsContainer /> },
-          { path: "kpi-norms", element: <AdminNormsContainer /> },
-          { path: "recommender", element: <AdminRecommenderContainer /> },
+          {
+            element: <RequirePermission permission="analytics:view" />,
+            children: [{ path: "analytics", element: <AdminAnalyticsContainer /> }],
+          },
+          {
+            element: <RequirePermission permission="items:edit" />,
+            children: [{ path: "items", element: <AdminItemsContainer /> }],
+          },
+          {
+            element: <RequirePermission permission="norms:view" />,
+            children: [{ path: "kpi-norms", element: <AdminNormsContainer /> }],
+          },
+          {
+            element: <RequirePermission permission="recommender:manage" />,
+            children: [{ path: "recommender", element: <AdminRecommenderContainer /> }],
+          },
         ],
       },
       { path: "*", Component: NotFound },

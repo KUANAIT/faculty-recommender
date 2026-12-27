@@ -11,12 +11,12 @@ export {
   selectAuthFieldErrors,
   selectAuthInitialized,
   selectAuthRequest,
+  selectCurrentRole,
   selectCurrentUser,
-  selectIsAdmin,
   selectIsAuthenticated,
   selectProfileFieldErrors,
   selectProfileRequest,
   updateUserProfile,
 } from "./model/authSlice";
 export type { AuthErrorPayload, AuthState } from "./model/authSlice";
-export { RequireAdminGuard } from "./containers/AuthGuards";
+export { RequirePermission } from "./containers/AuthGuards";

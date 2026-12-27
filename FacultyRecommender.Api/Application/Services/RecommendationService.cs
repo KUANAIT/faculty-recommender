@@ -720,7 +720,7 @@ public class RecommendationService : IRecommendationService
         var sw = Stopwatch.StartNew();
 
         // 1. Load users and items
-        var faculty = await _db.Users.Find(u => u.Role == UserRole.Faculty).ToListAsync();
+        var faculty = await _db.Users.Find(u => u.Role != UserRole.Admin).ToListAsync();
         var allItems = await _db.Items.Find(FilterDefinition<Item>.Empty).ToListAsync();
         var itemMap = allItems.ToDictionary(i => i.Id);
         var norms = (await _db.KpiNorms.Find(FilterDefinition<KpiNorm>.Empty).ToListAsync()).ToDictionary(n => n.Position);

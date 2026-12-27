@@ -66,7 +66,19 @@ public static class JournalQuartiles
 public static class RoleNames
 {
     public const string Faculty = "faculty";
+    public const string Manager = "manager";
     public const string Admin = "admin";
+
+    /// <summary>Value for [Authorize(Roles = ...)]: manager or admin.</summary>
+    public const string Staff = Manager + "," + Admin;
+
+    public static string From(UserRole role) => role switch
+    {
+        UserRole.Admin => Admin,
+        UserRole.Manager => Manager,
+        UserRole.Faculty => Faculty,
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Role has no claim name.")
+    };
 }
 
 public static class PositionExtensions

@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useFeatureDispatch, useFeatureSelector, usePermissions } from "@/shared/hooks";
 import { NormsTable } from "../components/NormsTable";
 import {
   fetchKpiNorms,
@@ -10,6 +10,7 @@ import {
 
 export function AdminNormsContainer() {
   const dispatch = useFeatureDispatch();
+  const { can } = usePermissions();
   const normsState = useFeatureSelector(selectKpiNormsState);
   const savingPosition = useFeatureSelector(selectSavingNormPosition);
 
@@ -29,7 +30,7 @@ export function AdminNormsContainer() {
     <NormsTable
       normsState={normsState}
       savingPosition={savingPosition}
-      onSave={handleSave}
+      onSave={can("norms:edit") ? handleSave : undefined}
       onRetry={load}
     />
   );

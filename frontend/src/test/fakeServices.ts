@@ -42,6 +42,10 @@ export function createFakeServices(overrides: DeepPartial<IAppServices> = {}): I
       listNorms: notStubbed("analytics.listNorms"),
       updateNorm: notStubbed("analytics.updateNorm"),
     },
+    users: {
+      list: notStubbed("users.list"),
+      updateRole: notStubbed("users.updateRole"),
+    },
   };
 
   return {
@@ -50,6 +54,7 @@ export function createFakeServices(overrides: DeepPartial<IAppServices> = {}): I
     recommendations: { ...base.recommendations, ...overrides.recommendations },
     interactions: { ...base.interactions, ...overrides.interactions },
     analytics: { ...base.analytics, ...overrides.analytics },
+    users: { ...base.users, ...overrides.users },
   } as IAppServices;
 }
 

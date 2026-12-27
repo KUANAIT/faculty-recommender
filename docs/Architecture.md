@@ -57,8 +57,8 @@ Every routable domain feature exposes **two distinct public entry points**:
 | Entry Point | `src/main.tsx` | Mounts React `StrictMode` root with `App` and global `index.css` |
 | Root Shell | `src/app/App.tsx` | Wraps `RouterProvider` inside `AppProviders` |
 | Providers | `src/app/providers/AppProviders.tsx` | Provides Redux `store`, runs `AuthBootstrap` (`store.dispatch(fetchCurrentUser())` on mount), mounts global `<NotificationsContainer />` |
-| Protected Layout | `src/app/layouts/ProtectedAppLayout.tsx` | Unites `auth` (`selectCurrentUser`, `selectAuthInitialized`, `selectIsAdmin`, `logout`), `notifications` (`selectUiSettings`, `toggleSidebar`, `NotificationCenterContainer`), and `shared/ui/AppShellLayout`; redirects unauthenticated users to `/login` |
-| Router | `src/app/router.tsx` | Defines `createBrowserRouter` route tree with `React.lazy` imports from `features/*/ui`, `Suspense` fallbacks (`AuthFallback`, `PageLoader`), `RequireAdminGuard`, and `NotFound` |
+| Protected Layout | `src/app/layouts/ProtectedAppLayout.tsx` | Unites `auth` (`selectCurrentUser`, `selectAuthInitialized`, `selectCurrentRole`, `logout`), `notifications` (`selectUiSettings`, `toggleSidebar`, `NotificationCenterContainer`), and `shared/ui/AppShellLayout`; redirects unauthenticated users to `/login` |
+| Router | `src/app/router.tsx` | Defines `createBrowserRouter` route tree with `React.lazy` imports from `features/*/ui`, `Suspense` fallbacks (`AuthFallback`, `PageLoader`), `RequirePermission`, and `NotFound` |
 | Composite Pages | `src/app/pages/DashboardPage.tsx`, `src/app/pages/RecommendationsPage.tsx` | Compose widgets/settings across isolated features at the `app` layer (`DashboardPage` combines `auth` greeting + `analytics` `KpiGapContainer` + `recommendations` `TopRecommendationsWidgetContainer`; `RecommendationsPage` passes `notifications` `defaultRecommendationsLimit` into `RecommendationsContainer`) |
 | Store & DI Wiring | `src/app/store/store.ts`, `rootReducer.ts`, `services.ts`, `hooks.ts`, `listenerMiddleware.ts`, `index.ts` | Creates `createAppServices()`, configures Redux Toolkit store with `thunk: { extraArgument: services }`, prepends `listenerMiddleware.middleware`, registers global HTTP `401` `forceLogout` handler, and exports app-level `useAppDispatch` and `useAppSelector` |
 
@@ -66,7 +66,7 @@ Every routable domain feature exposes **two distinct public entry points**:
 
 | Feature | Files | `api/` Service | `model/` Redux Slice | `containers/` | `components/` (Presenters) |
 |---|---|---|---|---|---|
-| **`auth`** (`9` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAuthService` (`/api/auth/login`, `/register`, `/api/users/me`) | `authSlice` (`user`, `initialized`, `authRequest`, `authFieldErrors`, `profileRequest`, `profileFieldErrors`) | `AuthContainer`, `ProfileContainer`, `AuthGuards` (`RequireAdminGuard`) | `AuthFormView`, `ProfileView` |
+| **`auth`** (`9` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAuthService` (`/api/auth/login`, `/register`, `/api/users/me`) | `authSlice` (`user`, `initialized`, `authRequest`, `authFieldErrors`, `profileRequest`, `profileFieldErrors`) | `AuthContainer`, `ProfileContainer`, `AuthGuards` (`RequirePermission`) | `AuthFormView`, `ProfileView` |
 | **`catalog`** (`13` + `1` test) | `index.ts`, `ui.ts`, `api/`, `hooks/`, `model/`, `containers/`, `components/` | `createCatalogService` (`/api/items*`, `normalizeItemStats`) | `catalogSlice` (`search`, `details`, `interactionBusy`, `adminList`, `adminMutation`, `adminFieldErrors`) | `CatalogContainer`, `ItemDetailsContainer`, `AdminItemsContainer` *(plus `useCatalogFilters` URL query hook)* | `CatalogView`, `CatalogGrid`, `ItemDetailsView` (lazy `ItemViewsChart`), `AdminItemsView` + `grid/AdminItemsGrid` (virtualised data grid), `AdminItemForm` (lazy) |
 | **`recommendations`** (`14` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createRecommendationsService` (`/api/recommendations*`, `/api/users/me/history`) | `recommendationsSlice` (`feed`, `topPreview`, `history` with `completedIds`, `busyItemId`, `rebuild`, `evaluation`, `stale`) | `RecommendationsContainer`, `TopRecommendationsWidgetContainer`, `HistoryContainer`, `AdminRecommenderContainer` | `RecommendationsView`, `TopRecommendationsWidgetView`, `RecommendationCard`, `HistoryView`, `HistoryTable`, `AdminRecommenderView` |
 | **`analytics`** (`12` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAnalyticsService` (`/api/users/me/kpi-gap`, `/api/analytics/departments`, `/api/kpi-norms*`) | `analyticsSlice` (`kpiGap`, `departments`, `selectedYear`, `norms`, `savingNormPosition`, `kpiStale`) | `KpiGapContainer`, `AdminAnalyticsContainer`, `AdminNormsContainer` | `KpiGapWidgetView`, `AdminAnalyticsView`, `KpiChart` (Recharts `BarChart`), `MetricsGrid`, `NormsTable` |
@@ -79,7 +79,7 @@ Every routable domain feature exposes **two distinct public entry points**:
 | `shared/api/` | `httpClient.ts`, `serviceContracts.ts`, `interactionsService.ts`, `normalizers.ts`, `index.ts` | `createHttpClient` (JWT header injection via `tokenStore`, `401` callback, `ApiError`), `IAppServices` interfaces, shared `createInteractionsService` (`POST /api/interactions`), defensive DTO normalizers |
 | `shared/types/` | `async.ts`, `domain.ts`, `index.ts` | `RequestStatus`, `AsyncSliceState<T>`, `createAsyncState`, and shared domain/request/response contracts |
 | `shared/ui/` | `AsyncStateBoundary.tsx`, `Layout.tsx` (`AppShellLayout`), `Modal.tsx`, `Badge.tsx`, `Button.tsx`, `Card.tsx`, `EmptyState.tsx`, `Field.tsx`, `Input.tsx`, `ItemIcon.tsx`, `PageHeader.tsx`, `Progress.tsx`, `Select.tsx`, `Skeleton.tsx`, `index.ts` | Domain-agnostic design primitives, `createPortal`-based `Modal`, uniform async boundary, and presenter-only `AppShellLayout` |
-| `shared/hooks/` | `useFeatureStore.ts`, `usePermissions.ts`, `index.ts` | Feature-safe Redux hooks (`useFeatureDispatch` bound to `IAppServices`, generic `useFeatureSelector` over slice projections) and RBAC role normalization (`usePermissions`) |
+| `shared/hooks/` | `useFeatureStore.ts`, `usePermissions.ts`, `index.ts` | Feature-safe Redux hooks (`useFeatureDispatch` bound to `IAppServices`, generic `useFeatureSelector` over slice projections) and permission checks (`usePermissions` reads the role from `RoleContext`) |
 | `shared/constants/` | `academic.ts`, `index.ts` | Academic reference lists (`DEPARTMENTS`, `CATEGORIES`, `POSITIONS`, `ITEM_TYPES`, `QUARTILES`, `KPI_LABELS`, `KPI_OPTIONS`) |
 | `shared/utils/` | `formatters.ts`, `index.ts` | Pure formatting and error extraction helpers (`formatDate`, `formatType`, `itemTitle`, `scorePercent`, `formatKpiLabel`, `extractErrorMessage`) |
 
@@ -185,11 +185,12 @@ flowchart TB
 | `/items/:id` | `ProtectedAppLayout` | `ItemDetailsContainer` | `@/features/catalog/ui` |
 | `/history` | `ProtectedAppLayout` | `HistoryContainer` | `@/features/recommendations/ui` |
 | `/profile` | `ProtectedAppLayout` | `ProfileContainer` | `@/features/auth/ui` |
-| `/admin` (index) | `ProtectedAppLayout` + `RequireAdminGuard` | Redirects to `/admin/analytics` | `@/features/auth` |
-| `/admin/analytics` | `RequireAdminGuard` (`admin` role) | `AdminAnalyticsContainer` | `@/features/analytics/ui` |
-| `/admin/items` | `RequireAdminGuard` | `AdminItemsContainer` | `@/features/catalog/ui` |
-| `/admin/kpi-norms` | `RequireAdminGuard` | `AdminNormsContainer` | `@/features/analytics/ui` |
-| `/admin/recommender` | `RequireAdminGuard` | `AdminRecommenderContainer` | `@/features/recommendations/ui` |
+| `/admin` (index) | `ProtectedAppLayout` + `RequirePermission("admin:access")` | Redirects to `/admin/analytics` | `@/features/auth` |
+| `/admin/analytics` | `RequirePermission("analytics:view")` | `AdminAnalyticsContainer` | `@/features/analytics/ui` |
+| `/admin/items` | `RequirePermission("items:edit")` | `AdminItemsContainer` | `@/features/catalog/ui` |
+| `/admin/kpi-norms` | `RequirePermission("norms:view")` | `AdminNormsContainer` | `@/features/analytics/ui` |
+| `/admin/recommender` | `RequirePermission("recommender:manage")` | `AdminRecommenderContainer` | `@/features/recommendations/ui` |
+| `/admin/users` | `RequirePermission("users:manage")` | `UsersPage` | `@/app/pages/UsersPage` |
 | `*` | `ProtectedAppLayout` | `NotFound` (404 card) | `@/app/router.tsx` |
 
 ---
@@ -326,7 +327,7 @@ flowchart LR
 | **Centralized Reactive Middleware** | `app/store/listenerMiddleware.ts` | Keeps features independent; `catalog` does not import `analytics` or `notifications` to refresh KPI widgets or show toasts when an opportunity is completed. |
 | **Stale-Flag Lazy Revalidation** | `kpiStale` (`analyticsSlice`) and `stale` (`recommendationsSlice`) | Marks downstream caches stale immediately upon mutations without issuing redundant background HTTP calls for unmounted views; widgets re-fetch automatically when rendered or active. |
 | **Portal Rendering for Overlays** | `Modal` (`shared/ui/Modal.tsx`) & `NotificationDrawer` (`features/notifications/components/NotificationDrawer.tsx`) | Mounts backdrops and dialogs directly under `document.body` via `createPortal`, avoiding clipping by parent `overflow` rules or `z-index` stacking contexts. |
-| **URL-Synchronized Search & RBAC Hooks** | `useCatalogFilters.ts`, `usePermissions.ts`, `RequireAdminGuard` | Keeps catalog search/filter/pagination bookmarkable in URL query strings and enforces role checks uniformly across navigation (`AppShellLayout`) and routes (`router.tsx`). |
+| **URL-Synchronized Search & RBAC Hooks** | `useCatalogFilters.ts`, `usePermissions.ts`, `RequirePermission` | Keeps catalog search/filter/pagination bookmarkable in URL query strings and enforces role checks uniformly across navigation (`AppShellLayout`) and routes (`router.tsx`). |
 
 ---
 
@@ -353,7 +354,7 @@ A candid evaluation of the current implementation reveals four concrete architec
 
 ### 5.3 Global Singletons, Browser Storage Coupling & Missing Test Suite
 * **Observation**:
-  * `authSlice.ts` directly accesses `tokenStore` (`localStorage`) inside `initialState`, reducers (`logout`, `forceLogout`), async thunks, and `selectIsAdmin` (`tokenStore.decodeRole()`).
+  * `authSlice.ts` directly accesses `tokenStore` (`localStorage`) inside `initialState`, reducers (`logout`, `forceLogout`) and async thunks.
   * `shared/api/httpClient.ts` stores a module-level mutable `let unauthorizedHandler`, so calling `createAppStore()` in parallel tests overwrites the global callback across store instances.
   * `notificationsSlice.ts` reads and writes `localStorage` directly inside module initialization and reducers.
   * Test coverage is thin: Vitest covers the catalog async state machine (`idle -> loading -> succeeded/failed`, latest-request-wins) and the listener choreography (completion -> KPI/recommendation stale flags, toast auto-dismiss, `forceLogout` cache reset) through `createAppStore(fakeServices)`. Containers and presenters have no React Testing Library tests yet.

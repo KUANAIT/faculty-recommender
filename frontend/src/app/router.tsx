@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
-import { createBrowserRouter, Link, Navigate } from "react-router";
-import { RequireAdminGuard } from "@/features/auth";
+import { createBrowserRouter, Link, Navigate, type RouteObject } from "react-router";
+import { RequirePermission } from "@/features/auth";
 import { Button, Card, PageLoader } from "@/shared/ui";
 import { ProtectedAppLayout } from "./layouts/ProtectedAppLayout";
 
@@ -32,6 +32,9 @@ const AdminAnalyticsContainer = lazy(() =>
 );
 const AdminNormsContainer = lazy(() =>
   import("@/features/analytics/ui").then((m) => ({ default: m.AdminNormsContainer })),
+);
+const UsersPage = lazy(() =>
+  import("./pages/UsersPage").then((m) => ({ default: m.UsersPage })),
 );
 const DashboardPage = lazy(() =>
   import("./pages/DashboardPage").then((m) => ({ default: m.DashboardPage })),
@@ -73,7 +76,8 @@ function NotFound() {
   );
 }
 
-export const router = createBrowserRouter([
+/** Exported separately so tests can mount the real route table in a memory router. */
+export const routes: RouteObject[] = [
   { path: "/login", element: withAuthSuspense(<AuthContainer mode="login" />) },
   { path: "/register", element: withAuthSuspense(<AuthContainer mode="register" />) },
   {
@@ -88,16 +92,34 @@ export const router = createBrowserRouter([
       { path: "profile", element: withPageSuspense(<ProfileContainer />) },
       {
         path: "admin",
-        Component: RequireAdminGuard,
+        element: <RequirePermission permission="admin:access" />,
         children: [
           { index: true, element: <Navigate to="analytics" replace /> },
-          { path: "analytics", element: withPageSuspense(<AdminAnalyticsContainer />) },
-          { path: "items", element: withPageSuspense(<AdminItemsContainer />) },
-          { path: "kpi-norms", element: withPageSuspense(<AdminNormsContainer />) },
-          { path: "recommender", element: withPageSuspense(<AdminRecommenderContainer />) },
+          {
+            element: <RequirePermission permission="analytics:view" />,
+            children: [{ path: "analytics", element: withPageSuspense(<AdminAnalyticsContainer />) }],
+          },
+          {
+            element: <RequirePermission permission="items:edit" />,
+            children: [{ path: "items", element: withPageSuspense(<AdminItemsContainer />) }],
+          },
+          {
+            element: <RequirePermission permission="norms:view" />,
+            children: [{ path: "kpi-norms", element: withPageSuspense(<AdminNormsContainer />) }],
+          },
+          {
+            element: <RequirePermission permission="recommender:manage" />,
+            children: [{ path: "recommender", element: withPageSuspense(<AdminRecommenderContainer />) }],
+          },
+          {
+            element: <RequirePermission permission="users:manage" />,
+            children: [{ path: "users", element: withPageSuspense(<UsersPage />) }],
+          },
         ],
       },
       { path: "*", Component: NotFound },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

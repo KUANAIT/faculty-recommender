@@ -1,11 +1,13 @@
-import { Navigate, Outlet } from "react-router";
-import { useFeatureSelector, usePermissions } from "@/shared/hooks";
-import { selectCurrentUser, selectIsAdmin } from "../model/authSlice";
+import { Outlet } from "react-router";
+import type { Permission } from "@/shared/constants";
+import { usePermissions } from "@/shared/hooks";
+import { ForbiddenPage } from "@/shared/ui";
 
-export function RequireAdminGuard() {
-  const user = useFeatureSelector(selectCurrentUser);
-  const isAdminFromState = useFeatureSelector(selectIsAdmin);
-  const { isAdmin } = usePermissions(user?.role);
-
-  return isAdminFromState || isAdmin ? <Outlet /> : <Navigate to="/" replace />;
+/**
+ * Route guard. Without the permission it renders the 403 page in place: the URL stays, and the
+ * child route never mounts, so its lazy chunk is not downloaded and its data is not requested.
+ */
+export function RequirePermission({ permission }: { permission: Permission }) {
+  const { can } = usePermissions();
+  return can(permission) ? <Outlet /> : <ForbiddenPage />;
 }

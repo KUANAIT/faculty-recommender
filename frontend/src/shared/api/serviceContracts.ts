@@ -18,6 +18,9 @@ import type {
   UpdateUserRequest,
   UpsertItemRequest,
   User,
+  UserListParams,
+  UserRole,
+  UserSummary,
 } from "@/shared/types";
 
 export interface IAuthService {
@@ -56,6 +59,11 @@ export interface IAnalyticsService {
   updateNorm(position: string, data: UpdateKpiNormRequest): Promise<KpiNorm>;
 }
 
+export interface IUsersService {
+  list(params?: UserListParams): Promise<PagedResult<UserSummary>>;
+  updateRole(id: string, role: UserRole): Promise<UserSummary>;
+}
+
 /**
  * Dependency Injection container passed into Redux Thunk extraArgument.
  */
@@ -65,4 +73,5 @@ export interface IAppServices {
   recommendations: IRecommendationsService;
   interactions: IInteractionsService;
   analytics: IAnalyticsService;
+  users: IUsersService;
 }
