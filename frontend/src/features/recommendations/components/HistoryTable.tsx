@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { Link } from "react-router";
+import { useReturnState } from "@/shared/hooks";
 import type { Interaction, InteractionType, Outcome } from "@/shared/types";
 import { Badge, Button, Card } from "@/shared/ui";
 import { formatDate, formatType, itemTitle } from "@/shared/utils";
@@ -71,6 +72,7 @@ export function HistoryTable({
   onShowCompletionsTab,
   onPageChange,
 }: HistoryTableProps) {
+  const returnState = useReturnState();
   return (
     <Card className="p-5 sm:p-7">
       <div className="relative ml-4 border-l border-slate-200">
@@ -105,6 +107,7 @@ export function HistoryTable({
                     {entry.itemId ? (
                       <Link
                         to={`/items/${entry.itemId}`}
+                        state={returnState}
                         className="font-semibold text-slate-900 transition hover:text-teal-700"
                       >
                         {title}

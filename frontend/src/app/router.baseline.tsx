@@ -1,7 +1,14 @@
 import { createBrowserRouter, Link, Navigate } from "react-router";
 import { RequirePermission } from "@/features/auth";
 import { AuthContainer, ProfileContainer } from "@/features/auth/ui";
-import { AdminItemsContainer, CatalogContainer, ItemDetailsContainer } from "@/features/catalog/ui";
+import {
+  AdminItemsContainer,
+  CatalogContainer,
+  ItemLayoutContainer,
+  ItemOverviewContainer,
+  ItemSimilarContainer,
+  ItemStatsContainer,
+} from "@/features/catalog/ui";
 import { AdminRecommenderContainer, HistoryContainer } from "@/features/recommendations/ui";
 import { AdminAnalyticsContainer, AdminNormsContainer } from "@/features/analytics/ui";
 import { Button, Card } from "@/shared/ui";
@@ -41,7 +48,15 @@ export const router = createBrowserRouter([
       { index: true, element: <DashboardPage /> },
       { path: "recommendations", element: <RecommendationsPage /> },
       { path: "catalog", element: <CatalogContainer /> },
-      { path: "items/:id", element: <ItemDetailsContainer /> },
+      {
+        path: "items/:id",
+        element: <ItemLayoutContainer />,
+        children: [
+          { index: true, element: <ItemOverviewContainer /> },
+          { path: "stats", element: <ItemStatsContainer /> },
+          { path: "similar", element: <ItemSimilarContainer /> },
+        ],
+      },
       { path: "history", element: <HistoryContainer /> },
       { path: "profile", element: <ProfileContainer /> },
       {

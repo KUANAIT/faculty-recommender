@@ -8,6 +8,7 @@ import {
   useFeatureSelector,
 } from "@/shared/hooks";
 import type { UserListParams, UserRole, UserSummary } from "@/shared/types";
+import { readPage, toSearchParams } from "@/shared/utils";
 import { UsersView } from "../components/UsersView";
 import {
   changeUserRole,
@@ -26,11 +27,10 @@ export function AdminUsersContainer({ currentUserId }: { currentUserId?: string 
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = useMemo<UserListParams>(() => {
-    const page = Number(searchParams.get("page"));
     return {
       q: searchParams.get("q") ?? "",
       role: parseRole(searchParams.get("role")),
-      page: Number.isInteger(page) && page > 0 ? page : 1,
+      page: readPage(searchParams),
       pageSize: PAGE_SIZE,
     };
   }, [searchParams]);
@@ -41,11 +41,10 @@ export function AdminUsersContainer({ currentUserId }: { currentUserId?: string 
 
   const updateFilters = (patch: Partial<UserListParams>, options?: { replace: boolean }) => {
     const next = { ...filters, page: 1, ...patch };
-    const params = new URLSearchParams();
-    if (next.q) params.set("q", next.q);
-    if (next.role) params.set("role", next.role);
-    if (next.page > 1) params.set("page", String(next.page));
-    setSearchParams(params, options);
+    setSearchParams(
+      toSearchParams({ q: next.q, role: next.role, page: next.page > 1 ? next.page : undefined }),
+      options,
+    );
   };
 
   const search = useDebouncedSearch(filters.q ?? "", (q) => updateFilters({ q }, { replace: true }));

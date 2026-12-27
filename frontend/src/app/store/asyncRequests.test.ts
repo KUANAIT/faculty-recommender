@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { fetchKpiGap, selectKpiGapState } from "@/features/analytics";
 import { fetchCurrentUser, logout } from "@/features/auth";
 import {
-  fetchItemDetails,
-  refreshItemStats,
+  fetchItemStats,
+  recordCatalogInteraction,
   searchCatalogItems,
   selectCatalogSearch,
-  selectItemDetails,
+  selectItemStats,
 } from "@/features/catalog";
 import { ApiError, createHttpClient, tokenStore } from "@/shared/api";
 import type { Item, ItemStatistics, KpiGapResponse, PagedResult } from "@/shared/types";
@@ -107,23 +107,30 @@ describe("redundant and late responses", () => {
 
   it("drops late statistics of an item that is no longer open", async () => {
     const late = deferred<ItemStatistics>();
-    const stats = { views: 1 } as ItemStatistics;
-    const getStats = vi
-      .fn()
-      .mockResolvedValueOnce(stats)
-      .mockReturnValueOnce(late.promise)
-      .mockResolvedValueOnce(stats);
+    const getStats = vi.fn((id: string) =>
+      id === "a" ? late.promise : Promise.resolve({ itemId: "b", views: 1 } as ItemStatistics),
+    );
+    const store = createAppStore(createFakeServices({ catalog: { getStats } }));
+    const first = store.dispatch(fetchItemStats("a"));
+    await store.dispatch(fetchItemStats("b"));
+    late.resolve({ itemId: "a", views: 999 } as ItemStatistics);
+    await first;
+    expect(selectItemStats(store.getState()).data).toMatchObject({ itemId: "b", views: 1 });
+  });
+
+  it("reloads statistics after an action only when they have been shown", async () => {
+    const getStats = vi.fn(async (itemId: string) => ({ itemId }) as ItemStatistics);
     const store = createAppStore(
       createFakeServices({
-        catalog: { getById: async (id) => ({ id }) as Item, getStats, getSimilar: async () => [] },
+        catalog: { getStats },
+        interactions: { record: async (request) => ({ id: "x", ...request }) as never },
       }),
     );
-    await store.dispatch(fetchItemDetails("a"));
-    const refresh = store.dispatch(refreshItemStats("a"));
-    await store.dispatch(fetchItemDetails("b"));
-    late.resolve({ views: 999 } as ItemStatistics);
-    await refresh;
-    expect(selectItemDetails(store.getState()).data.stats?.views).toBe(1);
+    await store.dispatch(recordCatalogInteraction({ itemId: "a", type: "save" }));
+    expect(getStats).not.toHaveBeenCalled();
+    await store.dispatch(fetchItemStats("a"));
+    await store.dispatch(recordCatalogInteraction({ itemId: "a", type: "apply" }));
+    expect(getStats).toHaveBeenCalledTimes(2);
   });
 });
 

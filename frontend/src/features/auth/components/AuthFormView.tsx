@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { BookOpenCheck, CheckCircle2 } from "lucide-react";
 import { DEPARTMENTS, POSITIONS } from "@/shared/constants";
 import type { Position } from "@/shared/types";
@@ -48,6 +48,8 @@ export function AuthFormView({
     department: DEPARTMENTS[0] as string,
     position: "assistant" as Position,
   });
+
+  const { state } = useLocation();
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -201,6 +203,7 @@ export function AuthFormView({
             <Link
               className="font-semibold text-teal-700 hover:underline"
               to={mode === "login" ? "/register" : "/login"}
+              state={state}
             >
               {mode === "login" ? "Register" : "Sign in"}
             </Link>

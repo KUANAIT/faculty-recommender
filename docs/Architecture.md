@@ -44,7 +44,7 @@ Every routable domain feature exposes **two distinct public entry points**:
 * **`index.ts` (Synchronous Application & Domain Contract)**: Exports the feature's Redux reducer, action creators, async thunks, selectors, TypeScript state/error types, route guards (`auth`), and service factory (`create*Service`). Imported synchronously by `app/store/rootReducer.ts`, `app/store/services.ts`, `app/store/listenerMiddleware.ts`, and `app/layouts/ProtectedAppLayout.tsx`.
 * **`ui.ts` (Lazy-Loaded UI Boundary)**: Exports only container components consumed by `React.lazy()` in `app/router.tsx` or composite pages (`DashboardPage.tsx`, `RecommendationsPage.tsx`).
 
-**Why this split matters**: If `rootReducer.ts` or `listenerMiddleware.ts` imported from a single barrel that also re-exported UI containers, Vite/Rollup would bundle heavy view libraries (such as Recharts inside `KpiChart.tsx` and `ItemDetailsView.tsx`) into the initial entry chunk. Separating `ui.ts` keeps the core bundle lean while splitting chart-heavy routes into dedicated async chunks (`CartesianChart` at `325.82 kB`, `BarChart` at `33.62 kB` vs. entry `index` at `249.65 kB` in the verified Vite production build).
+**Why this split matters**: If `rootReducer.ts` or `listenerMiddleware.ts` imported from a single barrel that also re-exported UI containers, Vite/Rollup would bundle heavy view libraries (such as Recharts inside `KpiChart.tsx` and `item/ItemStatsView.tsx`) into the initial entry chunk. Separating `ui.ts` keeps the core bundle lean while splitting chart-heavy routes into dedicated async chunks (`CartesianChart` at `325.82 kB`, `BarChart` at `33.62 kB` vs. entry `index` at `249.65 kB` in the verified Vite production build).
 
 > **Exception (`notifications`)**: `features/notifications/` exposes only `index.ts` (no `ui.ts` and no `api/`). Its toast stack (`NotificationsContainer`) is mounted globally in `AppProviders.tsx`, its header trigger/drawer (`NotificationCenterContainer`) is always mounted inside `ProtectedAppLayout.tsx`, and its state is purely client-side (`localStorage`-backed preferences + in-memory notification log).
 
@@ -67,7 +67,7 @@ Every routable domain feature exposes **two distinct public entry points**:
 | Feature | Files | `api/` Service | `model/` Redux Slice | `containers/` | `components/` (Presenters) |
 |---|---|---|---|---|---|
 | **`auth`** (`9` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAuthService` (`/api/auth/login`, `/register`, `/api/users/me`) | `authSlice` (`user`, `initialized`, `authRequest`, `authFieldErrors`, `profileRequest`, `profileFieldErrors`) | `AuthContainer`, `ProfileContainer`, `AuthGuards` (`RequirePermission`) | `AuthFormView`, `ProfileView` |
-| **`catalog`** (`13` + `1` test) | `index.ts`, `ui.ts`, `api/`, `hooks/`, `model/`, `containers/`, `components/` | `createCatalogService` (`/api/items*`, `normalizeItemStats`) | `catalogSlice` (`search`, `details`, `interactionBusy`, `adminList`, `adminMutation`, `adminFieldErrors`) | `CatalogContainer`, `ItemDetailsContainer`, `AdminItemsContainer` *(plus `useCatalogFilters` URL query hook)* | `CatalogView`, `CatalogGrid`, `ItemDetailsView` (lazy `ItemViewsChart`), `AdminItemsView` + `grid/AdminItemsGrid` (virtualised data grid), `AdminItemForm` (lazy) |
+| **`catalog`** (`13` + `1` test) | `index.ts`, `ui.ts`, `api/`, `hooks/`, `model/`, `containers/`, `components/` | `createCatalogService` (`/api/items*`, `normalizeItemStats`) | `catalogSlice` (`search`, `item`, `stats`, `similar`, `interactionBusy`, `adminList`, `adminMutation`, `adminFieldErrors`) | `CatalogContainer`, `ItemLayoutContainer`, `AdminItemsContainer` *(plus `useCatalogFilters` URL query hook)* | `CatalogView`, `CatalogGrid`, `ItemStatsView` (lazy `ItemViewsChart`), `AdminItemsView` + `grid/AdminItemsGrid` (virtualised data grid), `AdminItemForm` (lazy) |
 | **`recommendations`** (`14` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createRecommendationsService` (`/api/recommendations*`, `/api/users/me/history`) | `recommendationsSlice` (`feed`, `topPreview`, `history` with `completedIds`, `busyItemId`, `rebuild`, `evaluation`, `stale`) | `RecommendationsContainer`, `TopRecommendationsWidgetContainer`, `HistoryContainer`, `AdminRecommenderContainer` | `RecommendationsView`, `TopRecommendationsWidgetView`, `RecommendationCard`, `HistoryView`, `HistoryTable`, `AdminRecommenderView` |
 | **`analytics`** (`12` files) | `index.ts`, `ui.ts`, `api/`, `model/`, `containers/`, `components/` | `createAnalyticsService` (`/api/users/me/kpi-gap`, `/api/analytics/departments`, `/api/kpi-norms*`) | `analyticsSlice` (`kpiGap`, `departments`, `selectedYear`, `norms`, `savingNormPosition`, `kpiStale`) | `KpiGapContainer`, `AdminAnalyticsContainer`, `AdminNormsContainer` | `KpiGapWidgetView`, `AdminAnalyticsView`, `KpiChart` (Recharts `BarChart`), `MetricsGrid`, `NormsTable` |
 | **`notifications`** (`6` files) | `index.ts`, `model/`, `containers/`, `components/` | *None (client-only)* | `notificationsSlice` (`toasts`, max-50 `items`, `drawerOpen`, `localStorage`-persisted `settings`) | `NotificationsContainer`, `NotificationCenterContainer` | `ToastStack`, `NotificationBell`, `NotificationDrawer` (`createPortal` to `document.body`) |
@@ -182,12 +182,12 @@ flowchart TB
 | `/` (index) | `ProtectedAppLayout` (Authenticated) | `DashboardPage` | `@/app/pages/DashboardPage` |
 | `/recommendations` | `ProtectedAppLayout` | `RecommendationsPage` | `@/app/pages/RecommendationsPage` |
 | `/catalog` | `ProtectedAppLayout` | `CatalogContainer` | `@/features/catalog/ui` |
-| `/items/:id` | `ProtectedAppLayout` | `ItemDetailsContainer` | `@/features/catalog/ui` |
+| `/items/:id` (layout), index, `stats`, `similar` | `ProtectedAppLayout` | `ItemLayoutContainer` with `ItemOverviewContainer`, `ItemStatsContainer`, `ItemSimilarContainer` | `@/features/catalog/ui` |
 | `/history` | `ProtectedAppLayout` | `HistoryContainer` | `@/features/recommendations/ui` |
 | `/profile` | `ProtectedAppLayout` | `ProfileContainer` | `@/features/auth/ui` |
 | `/admin` (index) | `ProtectedAppLayout` + `RequirePermission("admin:access")` | Redirects to `/admin/analytics` | `@/features/auth` |
 | `/admin/analytics` | `RequirePermission("analytics:view")` | `AdminAnalyticsContainer` | `@/features/analytics/ui` |
-| `/admin/items` | `RequirePermission("items:edit")` | `AdminItemsContainer` | `@/features/catalog/ui` |
+| `/admin/items` (layout), `new`, `:id/edit` | `RequirePermission("items:edit")` | `AdminItemsContainer` with `ItemEditorContainer` | `@/features/catalog/ui` |
 | `/admin/kpi-norms` | `RequirePermission("norms:view")` | `AdminNormsContainer` | `@/features/analytics/ui` |
 | `/admin/recommender` | `RequirePermission("recommender:manage")` | `AdminRecommenderContainer` | `@/features/recommendations/ui` |
 | `/admin/users` | `RequirePermission("users:manage")` | `UsersPage` | `@/app/pages/UsersPage` |
@@ -213,8 +213,8 @@ Feature slices never instantiate `httpClient` or import concrete service modules
 sequenceDiagram
   autonumber
   actor User
-  participant View as "Presenter (ItemDetailsView)"
-  participant Container as "Container (ItemDetailsContainer)"
+  participant View as "Presenter (ItemOverviewView)"
+  participant Container as "Container (ItemLayoutContainer)"
   participant Slice as "catalogSlice + AsyncThunk"
   participant Extra as "thunkAPI.extra (IAppServices)"
   participant Service as "interactionsService / catalogService"
@@ -242,7 +242,7 @@ sequenceDiagram
     Http-->>Service: Parsed JSON
     Service->>Service: normalizeInteraction(...)
     Service-->>Slice: Returns { request, result }
-    Slice->>Slice: fulfilled reducer sets isCompleted = true & triggers refreshItemStats
+    Slice->>Slice: fulfilled reducer sets isCompleted = true & reloads statistics if they were shown
     Slice-->>Listener: Action recordCatalogInteraction.fulfilled
     Listener->>Listener: Dispatches notify("KPI"), markAnalyticsStale(), markRecommendationsStale()
   end
@@ -336,12 +336,12 @@ flowchart LR
 A candid evaluation of the current implementation reveals four concrete architectural limitations that emerge as the codebase or engineering team scales:
 
 ### 5.1 Manual Server-State Boilerplate & Cache Consistency Gaps
-* **Observation**: Server resources (`search`, `details`, `adminList`, `feed`, `topPreview`, `history`, `kpiGap`, `departments`, `norms`) are manually managed through `createAsyncThunk` + `AsyncSliceState<T>` + `stale` boolean flags.
+* **Observation**: Server resources (`search`, `item`, `stats`, `similar`, `adminList`, `feed`, `topPreview`, `history`, `kpiGap`, `departments`, `norms`) are manually managed through `createAsyncThunk` + `AsyncSliceState<T>` + `stale` boolean flags.
 * **Risks**:
   1. **Boilerplate amplification**: Every new API endpoint requires ~30–50 lines of thunk, `pending`/`fulfilled`/`rejected` boilerplate.
   2. **No request deduplication or cancellation**: Mounting two components requesting overlapping data triggers duplicate requests; fast filter switches rely on React state rather than `AbortSignal` cancellation.
   3. **Partial cross-slice state updates**: `recordRecommendationInteraction.fulfilled` mutates `isSaved` inside `feed.data` and `topPreview.data`, while `catalogSlice` holds separate `search` and `details` snapshots that do not reflect saves triggered on the Recommendations page until refetched.
-  4. **Out-of-order responses (resolved)**: Parameterized resources (`search`, `details`, `departments`, `feed`, `history`) now record `meta.requestId` on `pending` via `beginRequest()` and drop any `fulfilled`/`rejected` action whose id is no longer current (`isLatestRequest()` in `shared/types/async.ts`). A slow response for old filters can no longer overwrite newer results; `catalogSlice.test.ts` pins this behaviour. Network-level cancellation (`AbortSignal` through `IAppServices`) is still open.
+  4. **Out-of-order responses (resolved)**: Parameterized resources (`search`, `item`, `stats`, `similar`, `departments`, `feed`, `history`) now record `meta.requestId` on `pending` via `beginRequest()` and drop any `fulfilled`/`rejected` action whose id is no longer current (`isLatestRequest()` in `shared/types/async.ts`). A slow response for old filters can no longer overwrite newer results; `catalogSlice.test.ts` pins this behaviour. Network-level cancellation (`AbortSignal` through `IAppServices`) is still open.
   5. **Unbounded admin fetch (resolved in Assignment 2)**: `fetchAdminItems` used to request a single page of 100 items, so the admin table never showed more. It now reads page 1 and fetches the remaining pages in parallel (the API caps `pageSize` at 100); the admin grid handles 2,000+ items (see `docs/Performance.md`).
 * **Mitigation**: Migrate read/query endpoints and cache invalidation to **RTK Query** (`createApi` with tag-based invalidation such as `Catalog`, `Item`, `Recommendations`, `KpiGap`, `Norms`) while retaining lightweight slices for client-only state (`auth` session state, `notifications`, UI settings).
 
@@ -364,8 +364,8 @@ A candid evaluation of the current implementation reveals four concrete architec
 ### 5.4 Residual Compatibility Shapes & Heavy Chart Coupling
 * **Observation**:
   * `shared/types/domain.ts` retains legacy/duplicate fields alongside normalized API fields (`name` & `title`, `kpiTargets` & `kpiImpacts`, `cf` & `collaborativeFiltering`) plus `[key: string]: unknown` index signatures on `Item`, `EvaluationResult`, `KpiAggregate`, and `KpiNorm`, while `shared/api/normalizers.ts` accepts `raw: any`.
-  * Recharts (`325.82 kB` `CartesianChart` chunk) is imported directly inside `KpiChart.tsx`. *(Partly resolved in Assignment 2: the charts of `ItemDetailsView.tsx` and `AdminRecommenderView.tsx` moved to `ItemViewsChart.tsx` and `EvaluationChart.tsx` behind `React.lazy`, so the catalog and recommendations chunks no longer pull in Recharts.)*
-* **Risk**: Index signatures and `any` reduce TypeScript's ability to catch breaking DTO changes at compile time; coupling `ItemDetailsView` directly to Recharts loads charting code even when viewing item text metadata.
+  * Recharts (`325.82 kB` `CartesianChart` chunk) is imported directly inside `KpiChart.tsx`. *(Partly resolved in Assignment 2: the charts of `item/ItemStatsView.tsx` and `AdminRecommenderView.tsx` moved to `ItemViewsChart.tsx` and `EvaluationChart.tsx` behind `React.lazy`, so the catalog and recommendations chunks no longer pull in Recharts.)*
+* **Risk**: Index signatures and `any` reduce TypeScript's ability to catch breaking DTO changes at compile time; coupling `ItemStatsView` directly to Recharts loads charting code even when viewing item text metadata.
 * **Mitigation**: Introduce explicit backend DTO types mapped strictly in `normalizers.ts` without `[key: string]: unknown`, and lazy-load chart subcomponents when metadata-first rendering is prioritized.
 
 ---

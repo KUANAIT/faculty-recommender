@@ -22,7 +22,6 @@ Modular Single Page Application (SPA) for university faculty development, academ
 | `docs/Architecture.md` | System and frontend module architecture |
 | `docs/API.md` | REST API specification (23 endpoints with request/response examples) |
 | `docs/Roles.md` | Assignment 3: role and permission specification, how access control is enforced and tested |
-| `docs/Async.md` | Assignment 3: search, cancellation, race conditions and error states |
 | `docs/Performance.md` | Assignment 2: performance profiling, baseline vs optimised builds, how to reproduce the measurements |
 | Swagger UI | `http://localhost:5080/swagger` (interactive API explorer when backend is running) |
 
@@ -185,8 +184,8 @@ FacultyRecommender/
 │     │  │  └─ ui.ts                 Lazy-loaded route containers
 │     │  ├─ catalog/                 Opportunity search, item details & admin CRUD
 │     │  │  ├─ api/catalogService.ts
-│     │  │  ├─ components/           AdminItemForm, AdminItemsView, CatalogGrid, CatalogView, ItemDetailsView
-│     │  │  ├─ containers/           AdminItemsContainer, CatalogContainer, ItemDetailsContainer
+│     │  │  ├─ components/           AdminItemForm, AdminItemsView, CatalogGrid, CatalogView, item/ (tabs of the item page)
+│     │  │  ├─ containers/           AdminItemsContainer, CatalogContainer, ItemLayoutContainer, ItemTabContainers, ItemEditorContainer
 │     │  │  ├─ hooks/useCatalogFilters.ts
 │     │  │  ├─ model/catalogSlice.ts
 │     │  │  ├─ index.ts              Public state, thunks, selectors & service factory

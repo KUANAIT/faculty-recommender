@@ -1,14 +1,16 @@
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
+import { useReturnState } from "@/shared/hooks";
 import type { Item } from "@/shared/types";
 import { Badge, Card, ItemIcon } from "@/shared/ui";
 import { formatDeadline, formatType, itemTitle } from "@/shared/utils";
 
 export function CatalogGrid({ items }: { items: Item[] }) {
+  const returnState = useReturnState();
   return (
     <div className="grid gap-3">
       {items.map((item) => (
-        <Link to={`/items/${item.id}`} key={item.id}>
+        <Link to={`/items/${item.id}`} state={returnState} key={item.id}>
           <Card className="group flex flex-col gap-4 p-4 transition hover:border-teal-200 hover:shadow-sm sm:flex-row sm:items-center">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700">
               <ItemIcon type={item.type} />

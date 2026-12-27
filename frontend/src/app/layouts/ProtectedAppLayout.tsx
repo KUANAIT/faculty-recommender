@@ -1,5 +1,5 @@
-import { Suspense, useCallback } from "react";
-import { Navigate, Outlet, useLocation } from "react-router";
+import { Suspense, useCallback, useState } from "react";
+import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import { useAppDispatch, useAppSelector } from "@/app/store/hooks";
 import {
   logout,
@@ -26,6 +26,7 @@ export function ProtectedAppLayout() {
   const initialized = useAppSelector(selectAuthInitialized);
   const role = useAppSelector(selectCurrentRole);
   const can = useCallback((permission: Permission) => hasPermission(role, permission), [role]);
+  const [signedOut, setSignedOut] = useState(false);
   const settings = useAppSelector(selectUiSettings);
 
   if (!initialized) {
@@ -37,18 +38,25 @@ export function ProtectedAppLayout() {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    // After an expired session the user returns to the same page with its filters. After "Sign out"
+    // the next person may have another role, so they start from the dashboard.
+    const from = signedOut ? undefined : location.pathname + location.search;
+    return <Navigate to="/login" replace state={{ from }} />;
   }
 
   return (
     <AppShellLayout
       user={user}
       can={can}
-      onLogout={() => dispatch(logout())}
+      onLogout={() => {
+        setSignedOut(true);
+        dispatch(logout());
+      }}
       collapsed={settings.sidebarCollapsed}
       onToggleCollapsed={() => dispatch(toggleSidebar())}
       headerActions={<NotificationCenterContainer />}
     >
+      <ScrollRestoration />
       <RoleContext value={role}>
         <Suspense fallback={<PageLoader />}>
           <Outlet />

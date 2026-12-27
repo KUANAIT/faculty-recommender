@@ -17,12 +17,6 @@ import {
 } from "@/shared/types";
 import { extractErrorMessage } from "@/shared/utils";
 
-export interface CatalogItemDetails {
-  item: Item | null;
-  stats: ItemStatistics | null;
-  similar: Item[];
-}
-
 export interface CatalogMutationError {
   message: string;
   fieldErrors?: Record<string, string[]>;
@@ -30,7 +24,9 @@ export interface CatalogMutationError {
 
 export interface CatalogState {
   search: AsyncSliceState<PagedResult<Item>>;
-  details: AsyncSliceState<CatalogItemDetails>;
+  item: AsyncSliceState<Item | null>;
+  stats: AsyncSliceState<ItemStatistics | null>;
+  similar: AsyncSliceState<{ itemId: string; items: Item[] } | null>;
   interactionBusy: boolean;
   adminList: AsyncSliceState<Item[]>;
   adminMutation: AsyncSliceState<null>;
@@ -61,43 +57,50 @@ export const searchCatalogItems = createAsyncThunk<
   }
 });
 
-export const fetchItemDetails = createAsyncThunk<
-  CatalogItemDetails,
-  string,
-  CatalogThunkConfig
->("catalog/fetchDetails", async (id, { extra, signal, rejectWithValue }) => {
-  try {
-    const [item, stats, similar] = await Promise.all([
-      extra.catalog.getById(id, { signal }),
-      extra.catalog.getStats(id, { signal }),
-      extra.catalog.getSimilar(id, undefined, { signal }),
-    ]);
-    return { item, stats, similar };
-  } catch (error) {
-    return rejectWithValue(toRejectError(error, "Could not load this item."));
-  }
-});
+/** Loaded by the item layout; the API records a view, so switching tabs must not repeat it. */
+export const fetchItem = createAsyncThunk<Item, string, CatalogThunkConfig>(
+  "catalog/fetchItem",
+  async (id, { extra, signal, rejectWithValue }) => {
+    try {
+      return await extra.catalog.getById(id, { signal });
+    } catch (error) {
+      return rejectWithValue(toRejectError(error, "Could not load this item."));
+    }
+  },
+);
 
-export const refreshItemStats = createAsyncThunk<
-  ItemStatistics,
-  string,
-  CatalogThunkConfig
->("catalog/refreshStats", async (id, { extra, rejectWithValue }) => {
-  try {
-    return await extra.catalog.getStats(id);
-  } catch (error) {
-    return rejectWithValue(toRejectError(error, "Could not refresh item statistics."));
-  }
-});
+export const fetchItemStats = createAsyncThunk<ItemStatistics, string, CatalogThunkConfig>(
+  "catalog/fetchStats",
+  async (id, { extra, signal, rejectWithValue }) => {
+    try {
+      return await extra.catalog.getStats(id, { signal });
+    } catch (error) {
+      return rejectWithValue(toRejectError(error, "Could not load item statistics."));
+    }
+  },
+);
+
+export const fetchSimilarItems = createAsyncThunk<Item[], string, CatalogThunkConfig>(
+  "catalog/fetchSimilar",
+  async (id, { extra, signal, rejectWithValue }) => {
+    try {
+      return await extra.catalog.getSimilar(id, undefined, { signal });
+    } catch (error) {
+      return rejectWithValue(toRejectError(error, "Could not load similar items."));
+    }
+  },
+);
 
 export const recordCatalogInteraction = createAsyncThunk<
   { request: InteractionRequest; result: Interaction },
   InteractionRequest,
   CatalogThunkConfig
->("catalog/recordInteraction", async (payload, { extra, dispatch, rejectWithValue }) => {
+>("catalog/recordInteraction", async (payload, { extra, dispatch, getState, rejectWithValue }) => {
   try {
     const result = await extra.interactions.record(payload);
-    void dispatch(refreshItemStats(payload.itemId));
+    // Counters changed; reload them only if the Statistics tab has already shown them.
+    const { stats } = (getState() as WithCatalog).catalog;
+    if (stats.data?.itemId === payload.itemId) void dispatch(fetchItemStats(payload.itemId));
     return { request: payload, result };
   } catch (error) {
     return rejectWithValue(toRejectError(error, "Action failed."));
@@ -159,11 +162,9 @@ const initialState: CatalogState = {
     pageSize: 12,
     total: 0,
   }),
-  details: createAsyncState<CatalogItemDetails>({
-    item: null,
-    stats: null,
-    similar: [],
-  }),
+  item: createAsyncState<Item | null>(null),
+  stats: createAsyncState<ItemStatistics | null>(null),
+  similar: createAsyncState<{ itemId: string; items: Item[] } | null>(null),
   interactionBusy: false,
   adminList: createAsyncState<Item[]>([]),
   adminMutation: createAsyncState(null),
@@ -193,27 +194,42 @@ const catalogSlice = createSlice({
       .addCase(searchCatalogItems.rejected, (state, action) => {
         settleRejected(state.search, action, action.payload?.message ?? "Could not load catalog.");
       })
-      .addCase(fetchItemDetails.pending, (state, action) => {
-        beginRequest(state.details, action);
+      .addCase(fetchItem.pending, (state, action) => {
+        beginRequest(state.item, action);
       })
-      .addCase(fetchItemDetails.fulfilled, (state, action) => {
-        if (!isLatestRequest(state.details, action)) return;
-        resolveRequest(state.details, action.payload);
+      .addCase(fetchItem.fulfilled, (state, action) => {
+        if (!isLatestRequest(state.item, action)) return;
+        resolveRequest(state.item, action.payload);
       })
-      .addCase(fetchItemDetails.rejected, (state, action) => {
-        settleRejected(state.details, action, action.payload?.message ?? "Could not load item.");
+      .addCase(fetchItem.rejected, (state, action) => {
+        settleRejected(state.item, action, action.payload?.message ?? "Could not load item.");
       })
-      .addCase(refreshItemStats.fulfilled, (state, action) => {
-        // The user may have opened another item while the statistics were loading.
-        if (state.details.data.item?.id !== action.meta.arg) return;
-        state.details.data.stats = action.payload;
+      .addCase(fetchItemStats.pending, (state, action) => {
+        beginRequest(state.stats, action);
+      })
+      .addCase(fetchItemStats.fulfilled, (state, action) => {
+        if (!isLatestRequest(state.stats, action)) return;
+        resolveRequest(state.stats, action.payload);
+      })
+      .addCase(fetchItemStats.rejected, (state, action) => {
+        settleRejected(state.stats, action, action.payload?.message ?? "Could not load statistics.");
+      })
+      .addCase(fetchSimilarItems.pending, (state, action) => {
+        beginRequest(state.similar, action);
+      })
+      .addCase(fetchSimilarItems.fulfilled, (state, action) => {
+        if (!isLatestRequest(state.similar, action)) return;
+        resolveRequest(state.similar, { itemId: action.meta.arg, items: action.payload });
+      })
+      .addCase(fetchSimilarItems.rejected, (state, action) => {
+        settleRejected(state.similar, action, action.payload?.message ?? "Could not load similar items.");
       })
       .addCase(recordCatalogInteraction.pending, (state) => {
         state.interactionBusy = true;
       })
       .addCase(recordCatalogInteraction.fulfilled, (state, action) => {
         state.interactionBusy = false;
-        const current = state.details.data.item;
+        const current = state.item.data;
         const { type, outcome, rating, itemId } = action.payload.request;
         if (!current || current.id !== itemId) return;
 
@@ -274,7 +290,9 @@ export const catalogReducer = catalogSlice.reducer;
 type WithCatalog = { catalog: CatalogState };
 
 export const selectCatalogSearch = (state: WithCatalog) => state.catalog.search;
-export const selectItemDetails = (state: WithCatalog) => state.catalog.details;
+export const selectItem = (state: WithCatalog) => state.catalog.item;
+export const selectItemStats = (state: WithCatalog) => state.catalog.stats;
+export const selectSimilarItems = (state: WithCatalog) => state.catalog.similar;
 export const selectCatalogInteractionBusy = (state: WithCatalog) => state.catalog.interactionBusy;
 export const selectAdminCatalogItems = (state: WithCatalog) => state.catalog.adminList;
 export const selectAdminCatalogMutation = (state: WithCatalog) => state.catalog.adminMutation;

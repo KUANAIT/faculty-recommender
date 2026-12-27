@@ -1,6 +1,8 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
+import { useSearchParams } from "react-router";
 import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { InteractionType, Outcome } from "@/shared/types";
+import { readOption, readPage, toSearchParams } from "@/shared/utils";
 import { HistoryView } from "../components/HistoryView";
 import {
   fetchInteractionHistory,
@@ -9,14 +11,17 @@ import {
   selectRecommendationBusyId,
 } from "../model/recommendationsSlice";
 
+const TYPES: readonly InteractionType[] = ["view", "save", "apply", "complete", "rate"];
+
 export function HistoryContainer() {
   const dispatch = useFeatureDispatch();
   const historyState = useFeatureSelector(selectInteractionHistory);
   const busyItemId = useFeatureSelector(selectRecommendationBusyId);
 
-  const [selectedType, setSelectedType] = useState<InteractionType | undefined>();
-  const [page, setPage] = useState(1);
-  const [hideCompletedApps, setHideCompletedApps] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedType = readOption(searchParams, "type", TYPES);
+  const page = readPage(searchParams);
+  const pendingOnly = searchParams.get("pending") === "true";
 
   const load = useAbortableRequest(
     useCallback(
@@ -25,10 +30,10 @@ export function HistoryContainer() {
     ),
   );
 
-  const handleSelectType = (type?: InteractionType) => {
-    setSelectedType(type);
-    setPage(1);
-  };
+  const showPage = (next: number) =>
+    setSearchParams(
+      toSearchParams({ type: selectedType, pending: pendingOnly, page: next > 1 ? next : undefined }),
+    );
 
   const handleComplete = async (itemId: string, outcome: Outcome) => {
     const res = await dispatch(
@@ -45,10 +50,15 @@ export function HistoryContainer() {
       selectedType={selectedType}
       page={page}
       busyItemId={busyItemId}
-      hideCompletedApps={hideCompletedApps}
-      onSelectType={handleSelectType}
-      onToggleHideCompleted={setHideCompletedApps}
-      onPageChange={setPage}
+      hideCompletedApps={pendingOnly}
+      onSelectType={(type) => setSearchParams(toSearchParams({ type }))}
+      onToggleHideCompleted={(pending) =>
+        setSearchParams(
+          toSearchParams({ type: selectedType, pending, page: page > 1 ? page : undefined }),
+          { replace: true, preventScrollReset: true },
+        )
+      }
+      onPageChange={showPage}
       onComplete={(itemId, outcome) => void handleComplete(itemId, outcome)}
       onRetry={load}
     />

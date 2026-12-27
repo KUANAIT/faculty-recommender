@@ -75,6 +75,8 @@ describe("role-based routing", () => {
   const ACCESS: Array<[string, UserRole[]]> = [
     ["/admin/analytics", ["manager", "admin"]],
     ["/admin/items", ["manager", "admin"]],
+    ["/admin/items/new", ["manager", "admin"]],
+    ["/admin/items/:id/edit", ["manager", "admin"]],
     ["/admin/kpi-norms", ["manager", "admin"]],
     ["/admin/recommender", ["admin"]],
     ["/admin/users", ["admin"]],

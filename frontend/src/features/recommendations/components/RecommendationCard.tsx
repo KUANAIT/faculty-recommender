@@ -1,5 +1,6 @@
 import { ArrowRight, Bookmark, CalendarClock, Check, Send, X } from "lucide-react";
 import { Link } from "react-router";
+import { useReturnState } from "@/shared/hooks";
 import type { Recommendation } from "@/shared/types";
 import { Badge, Button, Card, ItemIcon, Progress } from "@/shared/ui";
 import { formatDeadline, formatType, itemTitle, scorePercent } from "@/shared/utils";
@@ -20,6 +21,7 @@ export function RecommendationCard({
 }: RecommendationCardProps) {
   const { item, score, reason, closesKpis } = recommendation;
   const percent = scorePercent(score);
+  const returnState = useReturnState();
 
   return (
     <Card className="flex h-full flex-col p-5 transition hover:-translate-y-0.5 hover:shadow-md">
@@ -31,6 +33,7 @@ export function RecommendationCard({
       </div>
       <Link
         to={`/items/${item.id}`}
+        state={returnState}
         className="mt-4 text-lg font-bold leading-6 text-slate-900 hover:text-teal-700"
       >
         {itemTitle(item)}
@@ -110,6 +113,7 @@ export function RecommendationCard({
         </div>
         <Link
           to={`/items/${item.id}`}
+          state={returnState}
           className="mt-3 flex items-center justify-center gap-1 text-xs font-semibold text-teal-700"
         >
           View details <ArrowRight className="size-3.5" />

@@ -6,6 +6,7 @@ import { MetricsGrid } from "./MetricsGrid";
 
 export interface AdminAnalyticsViewProps {
   year: number;
+  years: number[];
   analyticsState: AsyncSliceState<DepartmentAnalyticsResponse | null>;
   onChangeYear: (year: number) => void;
   onRetry: () => void;
@@ -16,11 +17,11 @@ export interface AdminAnalyticsViewProps {
  */
 export function AdminAnalyticsView({
   year,
+  years,
   analyticsState,
   onChangeYear,
   onRetry,
 }: AdminAnalyticsViewProps) {
-  const yearNow = new Date().getFullYear();
   const departments = analyticsState.data?.departments || [];
   const university = analyticsState.data?.university || null;
 
@@ -36,8 +37,8 @@ export function AdminAnalyticsView({
         title="Department analytics"
         description="Compare the share of faculty meeting KPI norms across departments."
         actions={
-          <Select value={year} onChange={(e) => onChangeYear(Number(e.target.value))}>
-            {Array.from({ length: 6 }, (_, i) => yearNow - i).map((y) => (
+          <Select aria-label="Year" value={year} onChange={(e) => onChangeYear(Number(e.target.value))}>
+            {years.map((y) => (
               <option key={y} value={y}>
                 {y}
               </option>

@@ -1,21 +1,23 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { useDebouncedSearch } from "@/shared/hooks";
-import type { ItemSearchParams, ItemSortBy, ItemType } from "@/shared/types";
+import { CATEGORIES, ITEM_TYPES, KPI_OPTIONS, QUARTILES } from "@/shared/constants";
+import type { ItemSearchParams, ItemSortBy } from "@/shared/types";
+import { readOption, readPage, toSearchParams } from "@/shared/utils";
 
 const DEFAULT_PAGE_SIZE = 12;
+const SORTS: readonly ItemSortBy[] = ["relevance", "deadline", "rating", "popularity", "newest"];
 
 function parseFilters(searchParams: URLSearchParams): ItemSearchParams {
-  const pageRaw = Number(searchParams.get("page") || "1");
   return {
     q: searchParams.get("q") || "",
-    kpi: searchParams.get("kpi") || "",
-    type: (searchParams.get("type") as ItemType) || undefined,
-    category: searchParams.get("category") || "",
-    quartile: searchParams.get("quartile") || "",
+    kpi: readOption(searchParams, "kpi", KPI_OPTIONS.map((kpi) => kpi.value)) ?? "",
+    type: readOption(searchParams, "type", ITEM_TYPES.map((type) => type.value)),
+    category: readOption<string>(searchParams, "category", CATEGORIES) ?? "",
+    quartile: readOption<string>(searchParams, "quartile", QUARTILES) ?? "",
     openOnly: searchParams.get("openOnly") === "true" ? true : undefined,
-    sort: (searchParams.get("sort") as ItemSortBy) || "relevance",
-    page: Number.isFinite(pageRaw) && pageRaw > 0 ? pageRaw : 1,
+    sort: readOption(searchParams, "sort", SORTS) ?? "relevance",
+    page: readPage(searchParams),
     pageSize: DEFAULT_PAGE_SIZE,
   };
 }
@@ -30,21 +32,21 @@ export function useCatalogFilters() {
 
   const writeFilters = useCallback(
     (patch: Partial<ItemSearchParams>, options?: { replace: boolean }) => {
-      const merged: ItemSearchParams = {
+      const { q, kpi, type, category, quartile, openOnly, sort, page = 1 } = {
         ...filters,
+        page: undefined,
         ...patch,
-        page: patch.page ?? 1,
       };
-
-      const next = new URLSearchParams();
-      if (merged.q) next.set("q", merged.q);
-      if (merged.kpi) next.set("kpi", merged.kpi);
-      if (merged.type) next.set("type", merged.type);
-      if (merged.category) next.set("category", merged.category);
-      if (merged.quartile) next.set("quartile", merged.quartile);
-      if (merged.openOnly) next.set("openOnly", "true");
-      if (merged.sort && merged.sort !== "relevance") next.set("sort", merged.sort);
-      if (merged.page && merged.page > 1) next.set("page", String(merged.page));
+      const next = toSearchParams({
+        q,
+        kpi,
+        type,
+        category,
+        quartile,
+        openOnly,
+        sort: sort === "relevance" ? undefined : sort,
+        page: page > 1 ? page : undefined,
+      });
 
       setSearchParams(next, options);
     },

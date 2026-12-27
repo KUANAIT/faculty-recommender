@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import type { IAppServices } from "@/shared/api";
 import {
   beginRequest,
@@ -17,7 +17,6 @@ import { extractErrorMessage } from "@/shared/utils";
 export interface AnalyticsState {
   kpiGap: AsyncSliceState<KpiGapResponse | null>;
   departments: AsyncSliceState<DepartmentAnalyticsResponse | null>;
-  selectedYear: number;
   norms: AsyncSliceState<KpiNorm[]>;
   savingNormPosition: string | null;
   kpiStale: boolean;
@@ -84,7 +83,6 @@ export const updateKpiNorm = createAsyncThunk<
 const initialState: AnalyticsState = {
   kpiGap: createAsyncState<KpiGapResponse | null>(null),
   departments: createAsyncState<DepartmentAnalyticsResponse | null>(null),
-  selectedYear: new Date().getFullYear(),
   norms: createAsyncState<KpiNorm[]>([]),
   savingNormPosition: null,
   kpiStale: false,
@@ -94,9 +92,6 @@ const analyticsSlice = createSlice({
   name: "analytics",
   initialState,
   reducers: {
-    setAnalyticsYear(state, action: PayloadAction<number>) {
-      state.selectedYear = action.payload;
-    },
     markAnalyticsStale(state) {
       state.kpiStale = true;
     },
@@ -152,14 +147,13 @@ const analyticsSlice = createSlice({
   },
 });
 
-export const { setAnalyticsYear, markAnalyticsStale, resetAnalytics } = analyticsSlice.actions;
+export const { markAnalyticsStale, resetAnalytics } = analyticsSlice.actions;
 export const analyticsReducer = analyticsSlice.reducer;
 
 type WithAnalytics = { analytics: AnalyticsState };
 
 export const selectKpiGapState = (state: WithAnalytics) => state.analytics.kpiGap;
 export const selectDepartmentsAnalytics = (state: WithAnalytics) => state.analytics.departments;
-export const selectAnalyticsYear = (state: WithAnalytics) => state.analytics.selectedYear;
 export const selectKpiNormsState = (state: WithAnalytics) => state.analytics.norms;
 export const selectSavingNormPosition = (state: WithAnalytics) =>
   state.analytics.savingNormPosition;

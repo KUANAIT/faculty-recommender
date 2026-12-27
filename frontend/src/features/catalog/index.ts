@@ -4,10 +4,11 @@ export {
   clearAdminErrors,
   deleteAdminItem,
   fetchAdminItems,
-  fetchItemDetails,
+  fetchItem,
+  fetchItemStats,
+  fetchSimilarItems,
   recordCatalogInteraction,
   resetCatalog,
-  refreshItemStats,
   saveAdminItem,
   searchCatalogItems,
   selectAdminCatalogFieldErrors,
@@ -15,10 +16,11 @@ export {
   selectAdminCatalogMutation,
   selectCatalogInteractionBusy,
   selectCatalogSearch,
-  selectItemDetails,
+  selectItem,
+  selectItemStats,
+  selectSimilarItems,
 } from "./model/catalogSlice";
 export type {
-  CatalogItemDetails,
   CatalogMutationError,
   CatalogState,
 } from "./model/catalogSlice";

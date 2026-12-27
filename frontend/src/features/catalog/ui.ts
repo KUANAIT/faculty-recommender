@@ -1,3 +1,9 @@
 export { AdminItemsContainer } from "./containers/AdminItemsContainer";
 export { CatalogContainer } from "./containers/CatalogContainer";
-export { ItemDetailsContainer } from "./containers/ItemDetailsContainer";
+export { ItemEditorContainer } from "./containers/ItemEditorContainer";
+export { ItemLayoutContainer } from "./containers/ItemLayoutContainer";
+export {
+  ItemOverviewContainer,
+  ItemSimilarContainer,
+  ItemStatsContainer,
+} from "./containers/ItemTabContainers";

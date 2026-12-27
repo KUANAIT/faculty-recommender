@@ -1,5 +1,8 @@
 # Performance study (Assignment 2)
 
+> The figures below belong to the code at git tag `assignment-2`. Assignment 3 split the item page into
+> nested routes and removed `ItemDetailsView.baseline.tsx`, so check out the tag to reproduce them exactly.
+
 The admin **Catalog items** page (`/admin/items`) is the data-intensive screen: a grid of the
 whole catalogue (2,000+ items) with search, type filter, open-deadline filter, column sorting,
 row selection, bulk delete, summary figures and an editor modal.

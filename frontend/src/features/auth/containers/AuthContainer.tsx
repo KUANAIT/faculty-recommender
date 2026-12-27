@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { Navigate, useLocation } from "react-router";
+import { useFeatureDispatch, useFeatureSelector, type ReturnState } from "@/shared/hooks";
 import { AuthFormView, type AuthFormSubmitPayload } from "../components/AuthFormView";
 import {
   clearAuthErrors,
@@ -13,7 +13,6 @@ import {
 
 export function AuthContainer({ mode }: { mode: "login" | "register" }) {
   const dispatch = useFeatureDispatch();
-  const navigate = useNavigate();
   const location = useLocation();
 
   const isAuthenticated = useFeatureSelector(selectIsAuthenticated);
@@ -25,14 +24,15 @@ export function AuthContainer({ mode }: { mode: "login" | "register" }) {
   }, [dispatch, mode]);
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    const { from } = (location.state as ReturnState | null) ?? {};
+    return <Navigate to={from ?? "/"} replace />;
   }
 
-  const handleSubmit = async (payload: AuthFormSubmitPayload) => {
-    const action =
-      payload.mode === "login"
-        ? await dispatch(loginUser({ email: payload.email, password: payload.password }))
-        : await dispatch(
+  // A successful request sets the user, and the redirect above opens the page asked for.
+  const handleSubmit = (payload: AuthFormSubmitPayload) => {
+    void (payload.mode === "login"
+        ? dispatch(loginUser({ email: payload.email, password: payload.password }))
+        : dispatch(
             registerUser({
               email: payload.email,
               password: payload.password,
@@ -42,12 +42,7 @@ export function AuthContainer({ mode }: { mode: "login" | "register" }) {
               department: payload.department,
               position: payload.position,
             }),
-          );
-
-    if (loginUser.fulfilled.match(action) || registerUser.fulfilled.match(action)) {
-      const target = (location.state as { from?: string } | null)?.from || "/";
-      navigate(target, { replace: true });
-    }
+          ));
   };
 
   return (

@@ -1,16 +1,19 @@
 import { useCallback } from "react";
+import { useSearchParams } from "react-router";
 import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { readOption, toSearchParams } from "@/shared/utils";
 import { AdminAnalyticsView } from "../components/AdminAnalyticsView";
 import {
   fetchDepartmentAnalytics,
-  selectAnalyticsYear,
   selectDepartmentsAnalytics,
-  setAnalyticsYear,
 } from "../model/analyticsSlice";
 
 export function AdminAnalyticsContainer() {
   const dispatch = useFeatureDispatch();
-  const year = useFeatureSelector(selectAnalyticsYear);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 6 }, (_, i) => currentYear - i);
+  const year = Number(readOption(searchParams, "year", years.map(String)) ?? currentYear);
   const analyticsState = useFeatureSelector(selectDepartmentsAnalytics);
 
   const load = useAbortableRequest(
@@ -20,8 +23,9 @@ export function AdminAnalyticsContainer() {
   return (
     <AdminAnalyticsView
       year={year}
+      years={years}
       analyticsState={analyticsState}
-      onChangeYear={(nextYear) => dispatch(setAnalyticsYear(nextYear))}
+      onChangeYear={(nextYear) => setSearchParams(toSearchParams({ year: nextYear }))}
       onRetry={load}
     />
   );
