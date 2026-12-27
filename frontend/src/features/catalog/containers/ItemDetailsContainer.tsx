@@ -1,6 +1,6 @@
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { useParams } from "react-router";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { Outcome } from "@/shared/types";
 import { AsyncStateBoundary } from "@/shared/ui";
 import { ItemDetailsView } from "../components/ItemDetailsView";
@@ -17,14 +17,11 @@ export function ItemDetailsContainer() {
   const details = useFeatureSelector(selectItemDetails);
   const busy = useFeatureSelector(selectCatalogInteractionBusy);
 
-  const load = useCallback(() => {
-    if (!id) return;
-    void dispatch(fetchItemDetails(id));
-  }, [dispatch, id]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = useAbortableRequest(
+    useCallback(() => dispatch(fetchItemDetails(id)), [dispatch, id]),
+  );
+  // Until the request starts, the store still holds the previously opened item.
+  const outdated = details.status === "succeeded" && details.data.item?.id !== id;
 
   const handleAction = (
     type: "save" | "apply" | "complete" | "rate",
@@ -37,7 +34,7 @@ export function ItemDetailsContainer() {
 
   return (
     <AsyncStateBoundary
-      status={details.status}
+      status={outdated ? "loading" : details.status}
       error={details.error}
       onRetry={load}
       isEmpty={!details.data.item}

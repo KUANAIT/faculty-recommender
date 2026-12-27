@@ -234,8 +234,8 @@ public record UpsertItemRequest
 
 public record ItemSearchQuery
 {
-    /// <summary>Full-text query over name, tags and description.</summary>
-    public string? Q { get; init; }
+    /// <summary>Full-text query over name, tags and description; without a whole-word match, words are matched by their beginning.</summary>
+    [StringLength(200)] public string? Q { get; init; }
     public ItemType? Type { get; init; }
     public string? Category { get; init; }
     /// <summary>Only items that improve this KPI, e.g. q1q2Publications.</summary>

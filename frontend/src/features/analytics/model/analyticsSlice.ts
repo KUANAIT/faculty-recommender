@@ -4,8 +4,9 @@ import {
   beginRequest,
   createAsyncState,
   isLatestRequest,
-  rejectRequest,
+  isLoading,
   resolveRequest,
+  settleRejected,
   type AsyncSliceState,
   type DepartmentAnalyticsResponse,
   type KpiGapResponse,
@@ -31,21 +32,25 @@ export const fetchKpiGap = createAsyncThunk<
   KpiGapResponse,
   number | undefined,
   AnalyticsThunkConfig
->("analytics/fetchKpiGap", async (year, { extra, rejectWithValue }) => {
-  try {
-    return await extra.analytics.getKpiGap(year);
-  } catch (error) {
-    return rejectWithValue(extractErrorMessage(error, "Could not load KPI gap."));
-  }
-});
+>(
+  "analytics/fetchKpiGap",
+  async (year, { extra, rejectWithValue }) => {
+    try {
+      return await extra.analytics.getKpiGap(year);
+    } catch (error) {
+      return rejectWithValue(extractErrorMessage(error, "Could not load KPI gap."));
+    }
+  },
+  { condition: (_, { getState }) => !isLoading((getState() as WithAnalytics).analytics.kpiGap) },
+);
 
 export const fetchDepartmentAnalytics = createAsyncThunk<
   DepartmentAnalyticsResponse,
   number,
   AnalyticsThunkConfig
->("analytics/fetchDepartments", async (year, { extra, rejectWithValue }) => {
+>("analytics/fetchDepartments", async (year, { extra, signal, rejectWithValue }) => {
   try {
-    return await extra.analytics.getDepartments(year);
+    return await extra.analytics.getDepartments(year, { signal });
   } catch (error) {
     return rejectWithValue(extractErrorMessage(error, "Could not load analytics."));
   }
@@ -60,6 +65,7 @@ export const fetchKpiNorms = createAsyncThunk<KpiNorm[], void, AnalyticsThunkCon
       return rejectWithValue(extractErrorMessage(error, "Could not load KPI norms."));
     }
   },
+  { condition: (_, { getState }) => !isLoading((getState() as WithAnalytics).analytics.norms) },
 );
 
 export const updateKpiNorm = createAsyncThunk<
@@ -98,19 +104,16 @@ const analyticsSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchKpiGap.pending, (state) => {
-        state.kpiGap.status = "loading";
-        state.kpiGap.error = null;
+      .addCase(fetchKpiGap.pending, (state, action) => {
+        beginRequest(state.kpiGap, action);
       })
       .addCase(fetchKpiGap.fulfilled, (state, action) => {
-        state.kpiGap.data = action.payload;
-        state.kpiGap.status = "succeeded";
-        state.kpiGap.lastUpdated = Date.now();
+        if (!isLatestRequest(state.kpiGap, action)) return;
+        resolveRequest(state.kpiGap, action.payload);
         state.kpiStale = false;
       })
       .addCase(fetchKpiGap.rejected, (state, action) => {
-        state.kpiGap.status = "failed";
-        state.kpiGap.error = action.payload ?? "Could not load KPI gap.";
+        settleRejected(state.kpiGap, action, action.payload ?? "Could not load KPI gap.");
       })
       .addCase(fetchDepartmentAnalytics.pending, (state, action) => {
         beginRequest(state.departments, action);
@@ -120,21 +123,17 @@ const analyticsSlice = createSlice({
         resolveRequest(state.departments, action.payload);
       })
       .addCase(fetchDepartmentAnalytics.rejected, (state, action) => {
-        if (!isLatestRequest(state.departments, action)) return;
-        rejectRequest(state.departments, action.payload ?? "Could not load analytics.");
+        settleRejected(state.departments, action, action.payload ?? "Could not load analytics.");
       })
-      .addCase(fetchKpiNorms.pending, (state) => {
-        state.norms.status = "loading";
-        state.norms.error = null;
+      .addCase(fetchKpiNorms.pending, (state, action) => {
+        beginRequest(state.norms, action);
       })
       .addCase(fetchKpiNorms.fulfilled, (state, action) => {
-        state.norms.data = action.payload;
-        state.norms.status = "succeeded";
-        state.norms.lastUpdated = Date.now();
+        if (!isLatestRequest(state.norms, action)) return;
+        resolveRequest(state.norms, action.payload);
       })
       .addCase(fetchKpiNorms.rejected, (state, action) => {
-        state.norms.status = "failed";
-        state.norms.error = action.payload ?? "Could not load KPI norms.";
+        settleRejected(state.norms, action, action.payload ?? "Could not load KPI norms.");
       })
       .addCase(updateKpiNorm.pending, (state, action) => {
         state.savingNormPosition = action.meta.arg.position;

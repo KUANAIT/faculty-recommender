@@ -5,6 +5,7 @@ import {
   normalizeRecommendations,
   type HttpClient,
   type IRecommendationsService,
+  type RequestOptions,
 } from "@/shared/api";
 import type {
   EvaluationResult,
@@ -16,9 +17,14 @@ import type {
 
 export function createRecommendationsService(client: HttpClient): IRecommendationsService {
   return {
-    async list(limit = 10, type?: string): Promise<RecommendationsResponse> {
+    async list(
+      limit = 10,
+      type?: string,
+      options?: RequestOptions,
+    ): Promise<RecommendationsResponse> {
       const res = await client.request<RecommendationsResponse>(
         `/api/recommendations${buildQuery({ limit, type })}`,
+        options,
       );
       return normalizeRecommendations(res);
     },
@@ -27,9 +33,11 @@ export function createRecommendationsService(client: HttpClient): IRecommendatio
       type?: string,
       page = 1,
       pageSize = 20,
+      options?: RequestOptions,
     ): Promise<PagedResult<Interaction>> {
       const res = await client.request<PagedResult<Interaction>>(
         `/api/users/me/history${buildQuery({ type, page, pageSize })}`,
+        options,
       );
       return {
         ...res,

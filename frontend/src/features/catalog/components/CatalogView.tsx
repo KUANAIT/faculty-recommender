@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle, Search, SlidersHorizontal } from "lucide-react";
 import { CATEGORIES, ITEM_TYPES, KPI_OPTIONS, QUARTILES } from "@/shared/constants";
 import type { AsyncSliceState, Item, ItemSearchParams, PagedResult } from "@/shared/types";
 import {
@@ -37,6 +37,10 @@ export function CatalogView({
   const result = searchState.data;
   const pages = result.totalPages || Math.max(1, Math.ceil(result.total / result.pageSize));
 
+  const page = filters.page ?? 1;
+  const loading = searchState.status === "loading";
+  const refreshing = loading && result.items.length > 0;
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     onSubmitSearch();
@@ -52,9 +56,15 @@ export function CatalogView({
       <Card className="mb-6 p-4">
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 lg:flex-row">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-3.5 size-4 text-slate-400" />
+            {loading ? (
+              <LoaderCircle className="absolute left-3.5 top-3.5 size-4 animate-spin text-teal-700" />
+            ) : (
+              <Search className="absolute left-3.5 top-3.5 size-4 text-slate-400" />
+            )}
             <Input
               className="pl-10"
+              aria-label="Search the catalog"
+              maxLength={200}
               placeholder="Search by title, category, or keyword…"
               value={draftQuery}
               onChange={(e) => onDraftChange(e.target.value)}
@@ -144,14 +154,15 @@ export function CatalogView({
         </div>
       </Card>
 
-      {searchState.status === "succeeded" && (
-        <p className="mb-4 text-sm text-slate-500">
+      {(searchState.status === "succeeded" || refreshing) && (
+        <p role="status" className="mb-4 text-sm text-slate-500">
           <strong className="text-slate-800">{result.total}</strong> opportunities found
         </p>
       )}
 
       <AsyncStateBoundary
         status={searchState.status}
+        refreshing={refreshing}
         error={searchState.error}
         onRetry={onRetry}
         isEmpty={result.items.length === 0}
@@ -163,19 +174,19 @@ export function CatalogView({
           <div className="mt-6 flex items-center justify-center gap-3">
             <Button
               variant="secondary"
-              disabled={result.page <= 1}
-              onClick={() => onUpdateFilters({ page: result.page - 1 })}
+              disabled={page <= 1}
+              onClick={() => onUpdateFilters({ page: page - 1 })}
             >
               <ChevronLeft className="size-4" />
               Previous
             </Button>
             <span className="text-sm text-slate-500">
-              Page <strong>{result.page}</strong> of {pages}
+              Page <strong>{page}</strong> of {pages}
             </span>
             <Button
               variant="secondary"
-              disabled={result.page >= pages}
-              onClick={() => onUpdateFilters({ page: result.page + 1 })}
+              disabled={page >= pages}
+              onClick={() => onUpdateFilters({ page: page + 1 })}
             >
               Next
               <ChevronRight className="size-4" />

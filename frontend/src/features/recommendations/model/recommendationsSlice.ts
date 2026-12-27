@@ -4,8 +4,9 @@ import {
   beginRequest,
   createAsyncState,
   isLatestRequest,
-  rejectRequest,
+  isLoading,
   resolveRequest,
+  settleRejected,
   type AsyncSliceState,
   type EvaluationResult,
   type Interaction,
@@ -41,9 +42,9 @@ export const fetchRecommendations = createAsyncThunk<
   RecommendationsResponse,
   { limit?: number; type?: string },
   RecommendationsThunkConfig
->("recommendations/fetchFeed", async ({ limit = 10, type }, { extra, rejectWithValue }) => {
+>("recommendations/fetchFeed", async ({ limit = 10, type }, { extra, signal, rejectWithValue }) => {
   try {
-    return await extra.recommendations.list(limit, type);
+    return await extra.recommendations.list(limit, type, { signal });
   } catch (error) {
     return rejectWithValue(extractErrorMessage(error, "Could not load recommendations."));
   }
@@ -53,14 +54,20 @@ export const fetchTopRecommendations = createAsyncThunk<
   Recommendation[],
   number | undefined,
   RecommendationsThunkConfig
->("recommendations/fetchTopPreview", async (limit = 5, { extra, rejectWithValue }) => {
-  try {
-    const res = await extra.recommendations.list(limit);
-    return res.items;
-  } catch (error) {
-    return rejectWithValue(extractErrorMessage(error, "Could not load recommendations."));
-  }
-});
+>("recommendations/fetchTopPreview",
+  async (limit = 5, { extra, rejectWithValue }) => {
+    try {
+      const res = await extra.recommendations.list(limit);
+      return res.items;
+    } catch (error) {
+      return rejectWithValue(extractErrorMessage(error, "Could not load recommendations."));
+    }
+  },
+  {
+    condition: (_, { getState }) =>
+      !isLoading((getState() as WithRecommendations).recommendations.topPreview),
+  },
+);
 
 export const fetchInteractionHistory = createAsyncThunk<
   HistorySliceData,
@@ -68,11 +75,11 @@ export const fetchInteractionHistory = createAsyncThunk<
   RecommendationsThunkConfig
 >(
   "recommendations/fetchHistory",
-  async ({ type, page = 1, pageSize = 20 }, { extra, rejectWithValue }) => {
+  async ({ type, page = 1, pageSize = 20 }, { extra, signal, rejectWithValue }) => {
     try {
       const [res, completionsRes] = await Promise.all([
-        extra.recommendations.getHistory(type, page, pageSize),
-        extra.recommendations.getHistory("complete", 1, 100).catch(() => ({
+        extra.recommendations.getHistory(type, page, pageSize, { signal }),
+        extra.recommendations.getHistory("complete", 1, 100, { signal }).catch(() => ({
           items: [] as Interaction[],
           page: 1,
           pageSize: 100,
@@ -163,22 +170,22 @@ const recommendationsSlice = createSlice({
         state.stale = false;
       })
       .addCase(fetchRecommendations.rejected, (state, action) => {
-        if (!isLatestRequest(state.feed, action)) return;
-        rejectRequest(state.feed, action.payload ?? "Could not load recommendations.");
+        settleRejected(state.feed, action, action.payload ?? "Could not load recommendations.");
       })
-      .addCase(fetchTopRecommendations.pending, (state) => {
-        state.topPreview.status = "loading";
-        state.topPreview.error = null;
+      .addCase(fetchTopRecommendations.pending, (state, action) => {
+        beginRequest(state.topPreview, action);
       })
       .addCase(fetchTopRecommendations.fulfilled, (state, action) => {
-        state.topPreview.data = action.payload;
-        state.topPreview.status = "succeeded";
-        state.topPreview.lastUpdated = Date.now();
+        if (!isLatestRequest(state.topPreview, action)) return;
+        resolveRequest(state.topPreview, action.payload);
         state.stale = false;
       })
       .addCase(fetchTopRecommendations.rejected, (state, action) => {
-        state.topPreview.status = "failed";
-        state.topPreview.error = action.payload ?? "Could not load recommendations.";
+        settleRejected(
+          state.topPreview,
+          action,
+          action.payload ?? "Could not load recommendations.",
+        );
       })
       .addCase(fetchInteractionHistory.pending, (state, action) => {
         beginRequest(state.history, action);
@@ -188,8 +195,7 @@ const recommendationsSlice = createSlice({
         resolveRequest(state.history, action.payload);
       })
       .addCase(fetchInteractionHistory.rejected, (state, action) => {
-        if (!isLatestRequest(state.history, action)) return;
-        rejectRequest(state.history, action.payload ?? "Could not load history.");
+        settleRejected(state.history, action, action.payload ?? "Could not load history.");
       })
       .addCase(recordRecommendationInteraction.pending, (state, action) => {
         state.busyItemId = action.meta.arg.itemId;

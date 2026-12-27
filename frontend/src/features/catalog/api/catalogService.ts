@@ -3,6 +3,7 @@ import {
   normalizeItem,
   type HttpClient,
   type ICatalogService,
+  type RequestOptions,
 } from "@/shared/api";
 import type {
   Item,
@@ -35,10 +36,11 @@ function normalizeItemStats(raw: any): ItemStatistics {
 
 export function createCatalogService(client: HttpClient): ICatalogService {
   return {
-    async list(params: ItemSearchParams = {}): Promise<PagedResult<Item>> {
+    async list(params: ItemSearchParams = {}, options?: RequestOptions): Promise<PagedResult<Item>> {
       const sort = params.sort || (params.sortBy === "name" ? "relevance" : params.sortBy);
       const res = await client.request<PagedResult<Item>>(
         `/api/items${buildQuery({ ...params, sort })}`,
+        options,
       );
       return {
         ...res,
@@ -46,10 +48,11 @@ export function createCatalogService(client: HttpClient): ICatalogService {
       };
     },
 
-    async search(params: ItemSearchParams = {}): Promise<PagedResult<Item>> {
+    async search(params: ItemSearchParams = {}, options?: RequestOptions): Promise<PagedResult<Item>> {
       const sort = params.sort || (params.sortBy === "name" ? "relevance" : params.sortBy);
       const res = await client.request<PagedResult<Item>>(
         `/api/items/search${buildQuery({ ...params, sort })}`,
+        options,
       );
       return {
         ...res,
@@ -57,18 +60,21 @@ export function createCatalogService(client: HttpClient): ICatalogService {
       };
     },
 
-    async getById(id: string): Promise<Item> {
-      const res = await client.request<Item>(`/api/items/${id}`);
+    async getById(id: string, options?: RequestOptions): Promise<Item> {
+      const res = await client.request<Item>(`/api/items/${id}`, options);
       return normalizeItem(res);
     },
 
-    async getStats(id: string): Promise<ItemStatistics> {
-      const res = await client.request<any>(`/api/items/${id}/stats`);
+    async getStats(id: string, options?: RequestOptions): Promise<ItemStatistics> {
+      const res = await client.request<any>(`/api/items/${id}/stats`, options);
       return normalizeItemStats(res);
     },
 
-    async getSimilar(id: string, limit = 10): Promise<Item[]> {
-      const res = await client.request<Item[]>(`/api/items/${id}/similar${buildQuery({ limit })}`);
+    async getSimilar(id: string, limit = 10, options?: RequestOptions): Promise<Item[]> {
+      const res = await client.request<Item[]>(
+        `/api/items/${id}/similar${buildQuery({ limit })}`,
+        options,
+      );
       return (res || []).map(normalizeItem);
     },
 

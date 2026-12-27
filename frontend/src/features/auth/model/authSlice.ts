@@ -44,7 +44,8 @@ export const fetchCurrentUser = createAsyncThunk<User | null, void, AuthThunkCon
     try {
       return await extra.auth.getCurrentUser();
     } catch (error) {
-      tokenStore.clear();
+      // The HTTP client already drops the token on 401. Any other failure (server restarting,
+      // no network) keeps it, so reloading the page restores the session.
       return rejectWithValue(toRejectPayload(error, "Could not restore session."));
     }
   },

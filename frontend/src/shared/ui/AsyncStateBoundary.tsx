@@ -14,6 +14,8 @@ export interface AsyncStateBoundaryProps {
   emptyTitle?: string;
   emptyDescription?: string;
   loadingFallback?: ReactNode;
+  /** Loading with earlier results at hand: keep them on screen, dimmed, instead of a skeleton. */
+  refreshing?: boolean;
   children: ReactNode;
 }
 
@@ -28,8 +30,17 @@ export function AsyncStateBoundary({
   emptyTitle,
   emptyDescription,
   loadingFallback,
+  refreshing = false,
   children,
 }: AsyncStateBoundaryProps) {
+  if (refreshing) {
+    return (
+      <div aria-busy="true" className="opacity-60 transition-opacity delay-150">
+        {children}
+      </div>
+    );
+  }
+
   if (status === "idle" || status === "loading") {
     return <>{loadingFallback ?? <PageLoader />}</>;
   }

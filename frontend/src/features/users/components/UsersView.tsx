@@ -16,6 +16,9 @@ export interface UsersViewProps {
   filters: UserListParams;
   savingIds: string[];
   currentUserId?: string;
+  draftQuery: string;
+  onDraftChange: (value: string) => void;
+  onSubmitSearch: () => void;
   onUpdateFilters: (patch: Partial<UserListParams>) => void;
   onChangeRole: (user: UserSummary, role: UserRole) => void;
   onRetry: () => void;
@@ -29,6 +32,9 @@ export function UsersView({
   filters,
   savingIds,
   currentUserId,
+  draftQuery,
+  onDraftChange,
+  onSubmitSearch,
   onUpdateFilters,
   onChangeRole,
   onRetry,
@@ -36,10 +42,11 @@ export function UsersView({
   const { items, total, page, pageSize } = listState.data;
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const refreshing = listState.status === "loading" && items.length > 0;
+
+  const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    const q = new FormData(event.currentTarget).get("q");
-    onUpdateFilters({ q: String(q ?? "").trim() });
+    onSubmitSearch();
   };
 
   return (
@@ -54,12 +61,12 @@ export function UsersView({
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-3.5 size-4 text-slate-400" />
             <Input
-              key={filters.q}
-              name="q"
+              maxLength={100}
               className="pl-10"
               aria-label="Search users"
               placeholder="Search by name or e-mail"
-              defaultValue={filters.q}
+              value={draftQuery}
+              onChange={(e) => onDraftChange(e.target.value)}
             />
           </div>
           <Select
@@ -80,6 +87,7 @@ export function UsersView({
 
       <AsyncStateBoundary
         status={listState.status}
+        refreshing={refreshing}
         error={listState.error}
         onRetry={onRetry}
         isEmpty={items.length === 0}

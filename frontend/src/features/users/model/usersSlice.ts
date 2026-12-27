@@ -4,8 +4,8 @@ import {
   beginRequest,
   createAsyncState,
   isLatestRequest,
-  rejectRequest,
   resolveRequest,
+  settleRejected,
   type AsyncSliceState,
   type PagedResult,
   type UserListParams,
@@ -29,9 +29,9 @@ export const fetchUsers = createAsyncThunk<
   PagedResult<UserSummary>,
   UserListParams,
   UsersThunkConfig
->("users/fetch", async (params, { extra, rejectWithValue }) => {
+>("users/fetch", async (params, { extra, signal, rejectWithValue }) => {
   try {
-    return await extra.users.list(params);
+    return await extra.users.list(params, { signal });
   } catch (error) {
     return rejectWithValue(extractErrorMessage(error, "Could not load users."));
   }
@@ -70,8 +70,7 @@ const usersSlice = createSlice({
         resolveRequest(state.list, action.payload);
       })
       .addCase(fetchUsers.rejected, (state, action) => {
-        if (!isLatestRequest(state.list, action)) return;
-        rejectRequest(state.list, action.payload ?? "Could not load users.");
+        settleRejected(state.list, action, action.payload ?? "Could not load users.");
       })
       .addCase(changeUserRole.pending, (state, action) => {
         state.savingIds.push(action.meta.arg.id);

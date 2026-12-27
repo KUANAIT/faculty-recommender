@@ -4,8 +4,8 @@ import {
   beginRequest,
   createAsyncState,
   isLatestRequest,
-  rejectRequest,
   resolveRequest,
+  settleRejected,
   type AsyncSliceState,
   type Interaction,
   type InteractionRequest,
@@ -53,9 +53,9 @@ export const searchCatalogItems = createAsyncThunk<
   PagedResult<Item>,
   ItemSearchParams,
   CatalogThunkConfig
->("catalog/search", async (params, { extra, rejectWithValue }) => {
+>("catalog/search", async (params, { extra, signal, rejectWithValue }) => {
   try {
-    return await extra.catalog.search(params);
+    return await extra.catalog.search(params, { signal });
   } catch (error) {
     return rejectWithValue(toRejectError(error, "Could not load catalog."));
   }
@@ -65,12 +65,12 @@ export const fetchItemDetails = createAsyncThunk<
   CatalogItemDetails,
   string,
   CatalogThunkConfig
->("catalog/fetchDetails", async (id, { extra, rejectWithValue }) => {
+>("catalog/fetchDetails", async (id, { extra, signal, rejectWithValue }) => {
   try {
     const [item, stats, similar] = await Promise.all([
-      extra.catalog.getById(id),
-      extra.catalog.getStats(id),
-      extra.catalog.getSimilar(id),
+      extra.catalog.getById(id, { signal }),
+      extra.catalog.getStats(id, { signal }),
+      extra.catalog.getSimilar(id, undefined, { signal }),
     ]);
     return { item, stats, similar };
   } catch (error) {
@@ -106,16 +106,16 @@ export const recordCatalogInteraction = createAsyncThunk<
 
 export const fetchAdminItems = createAsyncThunk<Item[], void, CatalogThunkConfig>(
   "catalog/fetchAdminItems",
-  async (_, { extra, rejectWithValue }) => {
+  async (_, { extra, signal, rejectWithValue }) => {
     try {
       // The API caps pageSize at 100; the admin grid needs the whole catalog (2,000+ items),
       // so read page 1, then fetch the remaining pages in parallel.
       const pageSize = 100;
-      const first = await extra.catalog.list({ page: 1, pageSize });
+      const first = await extra.catalog.list({ page: 1, pageSize }, { signal });
       const pages = first.totalPages ?? Math.ceil(first.total / pageSize);
       const rest = await Promise.all(
         Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
-          extra.catalog.list({ page: i + 2, pageSize }),
+          extra.catalog.list({ page: i + 2, pageSize }, { signal }),
         ),
       );
       return [first, ...rest].flatMap((res) => res.items);
@@ -191,8 +191,7 @@ const catalogSlice = createSlice({
         resolveRequest(state.search, action.payload);
       })
       .addCase(searchCatalogItems.rejected, (state, action) => {
-        if (!isLatestRequest(state.search, action)) return;
-        rejectRequest(state.search, action.payload?.message ?? "Could not load catalog.");
+        settleRejected(state.search, action, action.payload?.message ?? "Could not load catalog.");
       })
       .addCase(fetchItemDetails.pending, (state, action) => {
         beginRequest(state.details, action);
@@ -202,10 +201,11 @@ const catalogSlice = createSlice({
         resolveRequest(state.details, action.payload);
       })
       .addCase(fetchItemDetails.rejected, (state, action) => {
-        if (!isLatestRequest(state.details, action)) return;
-        rejectRequest(state.details, action.payload?.message ?? "Could not load item.");
+        settleRejected(state.details, action, action.payload?.message ?? "Could not load item.");
       })
       .addCase(refreshItemStats.fulfilled, (state, action) => {
+        // The user may have opened another item while the statistics were loading.
+        if (state.details.data.item?.id !== action.meta.arg) return;
         state.details.data.stats = action.payload;
       })
       .addCase(recordCatalogInteraction.pending, (state) => {
@@ -238,8 +238,7 @@ const catalogSlice = createSlice({
         resolveRequest(state.adminList, action.payload);
       })
       .addCase(fetchAdminItems.rejected, (state, action) => {
-        if (!isLatestRequest(state.adminList, action)) return;
-        rejectRequest(state.adminList, action.payload?.message ?? "Could not load catalog items.");
+        settleRejected(state.adminList, action, action.payload?.message ?? "Could not load catalog items.");
       })
       .addCase(saveAdminItem.pending, (state) => {
         state.adminMutation.status = "loading";

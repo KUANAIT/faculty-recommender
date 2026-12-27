@@ -6,13 +6,14 @@ using FacultyRecommender.Infrastructure.Persistence;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
+using System.Text.RegularExpressions;
 
 namespace FacultyRecommender.Application.Services;
 
 public interface IItemService
 {
     Task<PagedResult<ItemDto>> ListAsync(ItemType? type, string? category, int page, int pageSize);
-    Task<PagedResult<ItemDto>> SearchAsync(ItemSearchQuery query, string? userId);
+    Task<PagedResult<ItemDto>> SearchAsync(ItemSearchQuery query, string? userId, CancellationToken cancellationToken = default);
 
     /// <summary>Returns the item; for a logged-in user a view is recorded.</summary>
     Task<ItemDto> GetAsync(string id, string? userId);
@@ -61,7 +62,7 @@ public class ItemService : IItemService
         return new PagedResult<ItemDto>(items.Select(i => i.ToDto()).ToList(), page, pageSize, total);
     }
 
-    public async Task<PagedResult<ItemDto>> SearchAsync(ItemSearchQuery q, string? userId)
+    public async Task<PagedResult<ItemDto>> SearchAsync(ItemSearchQuery q, string? userId, CancellationToken cancellationToken = default)
     {
         if (q.Kpi is not null && !KpiKeys.IsValid(q.Kpi))
             throw AppException.BadRequest($"Unknown KPI '{q.Kpi}'. Allowed: {string.Join(", ", KpiKeys.All)}.");
@@ -71,7 +72,6 @@ public class ItemService : IItemService
         var text = string.IsNullOrWhiteSpace(q.Q) ? null : q.Q.Trim();
         var filter = F.Empty;
 
-        if (text is not null) filter &= F.Text(text);                                        // tx_name_description_tags
         if (q.Type is not null) filter &= F.Eq(i => i.Type, q.Type.Value);                   // ix_type_category_created
         if (q.Category is not null) filter &= F.Eq(i => i.Category, q.Category);
         if (q.Kpi is not null) filter &= F.Eq("kpiTargets.kpi", q.Kpi);                      // ix_kpiTargets_kpi
@@ -93,15 +93,33 @@ public class ItemService : IItemService
         var sort = q.Sort ?? (text is null ? ItemSortBy.Newest : ItemSortBy.Relevance);
         if (sort == ItemSortBy.Relevance && text is null) sort = ItemSortBy.Newest;
 
-        var total = await _db.Items.CountDocumentsAsync(filter);
+        long total = 0;
+        if (text is not null)
+        {
+            var fullText = filter & F.Text(text);                                            // tx_name_description_tags
+            total = await _db.Items.CountDocumentsAsync(fullText, cancellationToken: cancellationToken);
+            if (total > 0)
+            {
+                filter = fullText;
+            }
+            else
+            {
+                // $text matches whole words only, so "mach" finds nothing while the user is still typing "machine".
+                filter &= WordsStartWith(text);
+                text = null;
+                if (sort == ItemSortBy.Relevance) sort = ItemSortBy.Popularity;
+            }
+        }
+        if (text is null) total = await _db.Items.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
+
         if (sort == ItemSortBy.Deadline)
-            return await SearchByDeadlineAsync(filter, text is not null, q.Page, q.PageSize, total);
+            return await SearchByDeadlineAsync(filter, text is not null, q.Page, q.PageSize, total, cancellationToken);
 
         var skip = (q.Page - 1) * q.PageSize;
 
         if (text is null)
         {
-            var items = await _db.Items.Find(filter).Sort(SortBy(sort)).Skip(skip).Limit(q.PageSize).ToListAsync();
+            var items = await _db.Items.Find(filter).Sort(SortBy(sort)).Skip(skip).Limit(q.PageSize).ToListAsync(cancellationToken);
             return new PagedResult<ItemDto>(items.Select(i => i.ToDto()).ToList(), q.Page, q.PageSize, total);
         }
 
@@ -110,15 +128,24 @@ public class ItemService : IItemService
             .Project<BsonDocument>(Builders<Item>.Projection.MetaTextScore("score"))
             .Sort(sort == ItemSortBy.Relevance ? Builders<Item>.Sort.MetaTextScore("score") : SortBy(sort))
             .Skip(skip).Limit(q.PageSize)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var hits = docs.Select(d => BsonSerializer.Deserialize<Item>(d).ToDto(d["score"].ToDouble())).ToList();
         return new PagedResult<ItemDto>(hits, q.Page, q.PageSize, total);
     }
 
+    /// <summary>Every word of the query must start a word in the name, category, tags or description.</summary>
+    private static FilterDefinition<Item> WordsStartWith(string text) =>
+        F.And(text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Select(word =>
+        {
+            var pattern = new BsonRegularExpression(@"(^|[^\p{L}\p{N}])" + Regex.Escape(word), "i");
+            return F.Or(F.Regex(i => i.Name, pattern), F.Regex(i => i.Category, pattern),
+                F.Regex("tags", pattern), F.Regex(i => i.Description, pattern));
+        }));
+
     /// <summary>Sorts items with a concrete deadline ascending first, placing rolling (null/missing) items last.</summary>
     private async Task<PagedResult<ItemDto>> SearchByDeadlineAsync(
-        FilterDefinition<Item> filter, bool hasText, int page, int pageSize, long total)
+        FilterDefinition<Item> filter, bool hasText, int page, int pageSize, long total, CancellationToken cancellationToken)
     {
         var skip = (page - 1) * pageSize;
         var project = new BsonDocument("doc", "$$ROOT");
@@ -142,7 +169,7 @@ public class ItemService : IItemService
             .Sort(new BsonDocument { { "_deadlineMissing", 1 }, { "doc.deadline", 1 }, { "doc._id", 1 } })
             .Skip(skip)
             .Limit(pageSize)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var items = docs.Select(d =>
         {

@@ -33,8 +33,8 @@ public class ItemsController : ControllerBase
     [HttpGet("search")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<ItemDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> Search([FromQuery] ItemSearchQuery query) =>
-        Ok(await _items.SearchAsync(query, User.GetUserIdOrNull()));
+    public async Task<IActionResult> Search([FromQuery] ItemSearchQuery query, CancellationToken cancellationToken) =>
+        Ok(await _items.SearchAsync(query, User.GetUserIdOrNull(), cancellationToken));
 
     /// <summary>GET /api/items/{id} — item details; for a logged-in user a view is recorded</summary>
     [HttpGet("{id}")]

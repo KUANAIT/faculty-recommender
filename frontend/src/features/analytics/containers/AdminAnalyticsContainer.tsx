@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from "react";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useCallback } from "react";
+import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { AdminAnalyticsView } from "../components/AdminAnalyticsView";
 import {
   fetchDepartmentAnalytics,
@@ -13,13 +13,9 @@ export function AdminAnalyticsContainer() {
   const year = useFeatureSelector(selectAnalyticsYear);
   const analyticsState = useFeatureSelector(selectDepartmentsAnalytics);
 
-  const load = useCallback(() => {
-    void dispatch(fetchDepartmentAnalytics(year));
-  }, [dispatch, year]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = useAbortableRequest(
+    useCallback(() => dispatch(fetchDepartmentAnalytics(year)), [dispatch, year]),
+  );
 
   return (
     <AdminAnalyticsView

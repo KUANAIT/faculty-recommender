@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { ItemType } from "@/shared/types";
 import { RecommendationsView } from "../components/RecommendationsView";
 import {
@@ -18,23 +18,27 @@ export function RecommendationsContainer({ defaultLimit = 10 }: { defaultLimit?:
 
   const [selectedType, setSelectedType] = useState<ItemType | undefined>();
   const [limit, setLimit] = useState(defaultLimit);
+  const mounted = useRef(false);
 
   useEffect(() => {
     setLimit(defaultLimit);
   }, [defaultLimit]);
 
-  const load = useCallback(() => {
-    void dispatch(fetchRecommendations({ limit, type: selectedType }));
-  }, [dispatch, limit, selectedType]);
+  const load = useAbortableRequest(
+    useCallback(
+      () => dispatch(fetchRecommendations({ limit, type: selectedType })),
+      [dispatch, limit, selectedType],
+    ),
+  );
 
   useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    if (stale && feedState.status === "succeeded") {
-      load();
+    // On mount the request above has already started, but this render still sees the old status.
+    // The first run is therefore skipped; later changes of the flag reload the feed.
+    if (!mounted.current) {
+      mounted.current = true;
+      return;
     }
+    if (stale && feedState.status === "succeeded") load();
   }, [stale, feedState.status, load]);
 
   const handleAction = (itemId: string, action: "save" | "apply" | "view") => {

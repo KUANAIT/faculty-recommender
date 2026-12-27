@@ -5,6 +5,7 @@ import {
   normalizeKpiNorms,
   type HttpClient,
   type IAnalyticsService,
+  type RequestOptions,
 } from "@/shared/api";
 import type {
   DepartmentAnalyticsResponse,
@@ -22,9 +23,13 @@ export function createAnalyticsService(client: HttpClient): IAnalyticsService {
       return normalizeKpiGap(res);
     },
 
-    async getDepartments(year: number): Promise<DepartmentAnalyticsResponse> {
+    async getDepartments(
+      year: number,
+      options?: RequestOptions,
+    ): Promise<DepartmentAnalyticsResponse> {
       const res = await client.request<DepartmentAnalyticsResponse>(
         `/api/analytics/departments${buildQuery({ year })}`,
+        options,
       );
       return normalizeDepartmentAnalytics(res);
     },

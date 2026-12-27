@@ -179,7 +179,7 @@ All parameters optional and combinable:
 
 | Parameter | Example | Effect |
 |---|---|---|
-| `q` | `machine learning` | full-text search in name (weight 10), tags (5), description (1) |
+| `q` | `machine learning` | full-text search in name (weight 10), tags (5), description (1); when no whole word matches, every word is matched as a word beginning in name, category, tags and description (`mach` finds `Machine`), without a relevance score; up to 200 characters |
 | `type` | `journal` | item type |
 | `category` | `Economics` | research field |
 | `kpi` | `q1q2Publications` | only items that improve this KPI |

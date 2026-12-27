@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
+import { useDebouncedSearch } from "@/shared/hooks";
 import type { ItemSearchParams, ItemSortBy, ItemType } from "@/shared/types";
 
 const DEFAULT_PAGE_SIZE = 12;
@@ -20,19 +21,15 @@ function parseFilters(searchParams: URLSearchParams): ItemSearchParams {
 }
 
 /**
- * Synchronizes catalog search/filter controls with URL query parameters.
+ * Synchronizes catalog search/filter controls with URL query parameters. The URL is the single
+ * source of truth: typing changes it after a pause, and every change of it starts one request.
  */
 export function useCatalogFilters() {
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => parseFilters(searchParams), [searchParams]);
-  const [draftQuery, setDraftQuery] = useState(filters.q || "");
 
-  useEffect(() => {
-    setDraftQuery(filters.q || "");
-  }, [filters.q]);
-
-  const updateFilters = useCallback(
-    (patch: Partial<ItemSearchParams>) => {
+  const writeFilters = useCallback(
+    (patch: Partial<ItemSearchParams>, options?: { replace: boolean }) => {
       const merged: ItemSearchParams = {
         ...filters,
         ...patch,
@@ -49,19 +46,26 @@ export function useCatalogFilters() {
       if (merged.sort && merged.sort !== "relevance") next.set("sort", merged.sort);
       if (merged.page && merged.page > 1) next.set("page", String(merged.page));
 
-      setSearchParams(next);
+      setSearchParams(next, options);
     },
     [filters, setSearchParams],
   );
 
-  const submitSearch = useCallback(() => {
-    updateFilters({ q: draftQuery.trim() });
-  }, [draftQuery, updateFilters]);
+  // Replacing the history entry keeps Back useful: it leaves the search instead of replaying it.
+  const {
+    draft: draftQuery,
+    setDraft: setDraftQuery,
+    submit: submitSearch,
+  } = useDebouncedSearch(
+    filters.q || "",
+    useCallback((q: string) => writeFilters({ q }, { replace: true }), [writeFilters]),
+  );
 
-  const resetFilters = useCallback(() => {
-    setDraftQuery("");
-    setSearchParams(new URLSearchParams());
-  }, [setSearchParams]);
+  // A filter changed before the pause ends takes the typed text along: one request, not two.
+  const updateFilters = useCallback(
+    (patch: Partial<ItemSearchParams>) => writeFilters({ q: draftQuery.trim(), ...patch }),
+    [draftQuery, writeFilters],
+  );
 
   return {
     filters,
@@ -69,6 +73,5 @@ export function useCatalogFilters() {
     setDraftQuery,
     updateFilters,
     submitSearch,
-    resetFilters,
   };
 }

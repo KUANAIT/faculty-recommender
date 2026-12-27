@@ -29,6 +29,11 @@ public class ExceptionHandlingMiddleware
         {
             await _next(context);
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // The client cancelled (new search text, page closed): not an error, and nobody reads the answer.
+            context.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
+        }
         catch (AppException ex)
         {
             await WriteAsync(context, ex.StatusCode, new ApiError(ex.Message, ex.Errors));

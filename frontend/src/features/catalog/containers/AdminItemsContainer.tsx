@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useFeatureDispatch, useFeatureSelector, usePermissions } from "@/shared/hooks";
+import { useCallback, useState } from "react";
+import { useAbortableRequest, useFeatureDispatch, useFeatureSelector, usePermissions } from "@/shared/hooks";
 import type { Item, UpsertItemRequest } from "@/shared/types";
 import { itemTitle } from "@/shared/utils";
 import { AdminItemsView } from "../components/AdminItemsView";
@@ -29,13 +29,9 @@ export function AdminItemsContainer() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Item | null>(null);
 
-  const load = useCallback(() => {
-    void dispatch(fetchAdminItems());
-  }, [dispatch]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = useAbortableRequest(
+    useCallback(() => dispatch(fetchAdminItems()), [dispatch]),
+  );
 
   const openCreate = useCallback(() => {
     dispatch(clearAdminErrors());

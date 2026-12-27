@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useCallback, useState } from "react";
+import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import type { InteractionType, Outcome } from "@/shared/types";
 import { HistoryView } from "../components/HistoryView";
 import {
@@ -18,13 +18,12 @@ export function HistoryContainer() {
   const [page, setPage] = useState(1);
   const [hideCompletedApps, setHideCompletedApps] = useState(false);
 
-  const load = useCallback(() => {
-    void dispatch(fetchInteractionHistory({ type: selectedType, page, pageSize: 20 }));
-  }, [dispatch, page, selectedType]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = useAbortableRequest(
+    useCallback(
+      () => dispatch(fetchInteractionHistory({ type: selectedType, page, pageSize: 20 })),
+      [dispatch, page, selectedType],
+    ),
+  );
 
   const handleSelectType = (type?: InteractionType) => {
     setSelectedType(type);

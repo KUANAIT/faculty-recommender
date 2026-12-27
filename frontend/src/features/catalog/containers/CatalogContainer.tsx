@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from "react";
-import { useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
+import { useCallback } from "react";
+import { useAbortableRequest, useFeatureDispatch, useFeatureSelector } from "@/shared/hooks";
 import { CatalogView } from "../components/CatalogView";
 import { useCatalogFilters } from "../hooks/useCatalogFilters";
 import { searchCatalogItems, selectCatalogSearch } from "../model/catalogSlice";
@@ -9,13 +9,9 @@ export function CatalogContainer() {
   const searchState = useFeatureSelector(selectCatalogSearch);
   const { filters, draftQuery, setDraftQuery, updateFilters, submitSearch } = useCatalogFilters();
 
-  const load = useCallback(() => {
-    void dispatch(searchCatalogItems(filters));
-  }, [dispatch, filters]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const load = useAbortableRequest(
+    useCallback(() => dispatch(searchCatalogItems(filters)), [dispatch, filters]),
+  );
 
   return (
     <CatalogView
