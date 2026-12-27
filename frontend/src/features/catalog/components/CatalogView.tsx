@@ -54,7 +54,7 @@ export function CatalogView({
         description="Search and filter academic opportunities across journals, grants, courses, and conferences."
       />
       <Card className="mb-6 p-4">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3 lg:flex-row">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3 2xl:flex-row">
           <div className="relative flex-1">
             {loading ? (
               <LoaderCircle className="absolute left-3.5 top-3.5 size-4 animate-spin text-teal-700" />
@@ -70,7 +70,7 @@ export function CatalogView({
               onChange={(e) => onDraftChange(e.target.value)}
             />
           </div>
-          <div className="flex gap-2 overflow-x-auto">
+          <div className="flex flex-wrap gap-2">
             <Select
               value={filters.type || ""}
               onChange={(e) =>
