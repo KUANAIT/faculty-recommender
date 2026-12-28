@@ -33,7 +33,7 @@ export interface AdminItemsGridProps {
   onEdit: (item: Item) => void;
   onDelete?: (item: Item) => void;
   /** Omitted for roles that may not delete: row selection exists only for bulk delete. */
-  onDeleteMany?: (ids: string[]) => void;
+  onDeleteMany?: (ids: string[]) => Promise<boolean>;
 }
 
 interface ItemRowProps {
@@ -272,9 +272,9 @@ export const AdminItemsGrid = memo(function AdminItemsGrid({
     [allSelected, rows],
   );
   const onClearSelection = useCallback(() => setSelected(new Set()), []);
-  const onDeleteSelected = useCallback(() => {
-    onDeleteMany?.([...selected]);
-    setSelected(new Set());
+  const onDeleteSelected = useCallback(async () => {
+    // Cancelling keeps the selection.
+    if (await onDeleteMany?.([...selected])) setSelected(new Set());
   }, [onDeleteMany, selected]);
 
   const selectable = Boolean(onDeleteMany);
@@ -304,7 +304,7 @@ export const AdminItemsGrid = memo(function AdminItemsGrid({
         onTypeChange={onTypeChange}
         onOpenOnlyChange={onOpenOnlyChange}
         onClearSelection={onClearSelection}
-        onDeleteSelected={onDeleteSelected}
+        onDeleteSelected={() => void onDeleteSelected()}
       />
       <div role="table" aria-rowcount={rows.length + 1} className="overflow-x-auto">
         <div className="min-w-[1100px]">

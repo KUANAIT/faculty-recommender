@@ -13,3 +13,4 @@ export * from "./PageHeader";
 export * from "./Progress";
 export * from "./Select";
 export * from "./Skeleton";
+export * from "./useConfirm";

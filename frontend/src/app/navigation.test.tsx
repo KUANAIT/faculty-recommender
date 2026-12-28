@@ -22,6 +22,7 @@ describe("nested routes and navigation state", () => {
     getSimilar: vi.fn(),
     list: vi.fn(),
     update: vi.fn(),
+    remove: vi.fn(),
     getHistory: vi.fn(),
     getDepartments: vi.fn(),
   };
@@ -38,6 +39,7 @@ describe("nested routes and navigation state", () => {
     api.getSimilar.mockReset().mockResolvedValue([item("b")]);
     api.list.mockReset().mockResolvedValue({ items: [item("a")], page: 1, pageSize: 100, total: 1 });
     api.update.mockReset().mockImplementation(async (id: string) => item(id));
+    api.remove.mockReset().mockResolvedValue(undefined);
     api.getHistory.mockReset().mockResolvedValue({
       ...page,
       items: [{ id: "h", itemId: "a", itemName: "Item a", type: "apply" }],
@@ -174,6 +176,27 @@ describe("nested routes and navigation state", () => {
     await vi.waitFor(() => expect(document.querySelector("[role=dialog]")).toBeNull());
     expect(host.querySelector("[data-testid=items-grid]")).toBe(grid);
     expect(api.list).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before deleting selected items; Cancel keeps them and the selection", async () => {
+    await open("/admin/items", "admin");
+    const selectAll = () => host.querySelector<HTMLInputElement>("[aria-label='Select all shown items']");
+    await vi.waitFor(() => expect(selectAll()).not.toBeNull());
+    selectAll()!.click();
+    await see("Delete selected");
+    click("Delete selected");
+    await see("This cannot be undone");
+    const dialog = () => document.querySelector("[role=dialog]");
+    expect(document.activeElement?.textContent).toBe("Cancel");
+    click("Cancel", dialog()!);
+    await vi.waitFor(() => expect(dialog()).toBeNull());
+    expect(api.remove).not.toHaveBeenCalled();
+    expect(selectAll()!.checked).toBe(true);
+
+    click("Delete selected");
+    await vi.waitFor(() => expect(dialog()).not.toBeNull());
+    click("Delete", dialog()!.querySelector("div.justify-end")!);
+    await vi.waitFor(() => expect(api.remove).toHaveBeenCalledWith("a"));
   });
 
   it("explains an unknown item in the editor", async () => {

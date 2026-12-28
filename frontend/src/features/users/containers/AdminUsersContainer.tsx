@@ -8,6 +8,7 @@ import {
   useFeatureSelector,
 } from "@/shared/hooks";
 import type { UserListParams, UserRole, UserSummary } from "@/shared/types";
+import { useConfirm } from "@/shared/ui";
 import { readPage, toSearchParams } from "@/shared/utils";
 import { UsersView } from "../components/UsersView";
 import {
@@ -49,23 +50,36 @@ export function AdminUsersContainer({ currentUserId }: { currentUserId?: string 
 
   const search = useDebouncedSearch(filters.q ?? "", (q) => updateFilters({ q }, { replace: true }));
 
-  const handleChangeRole = (user: UserSummary, role: UserRole) => {
-    const question = `Change the role of ${user.fullName} from ${ROLE_LABELS[user.role]} to ${ROLE_LABELS[role]}? They will have to sign in again.`;
-    if (window.confirm(question)) void dispatch(changeUserRole({ id: user.id, role }));
+  const { confirm, dialog } = useConfirm();
+  const handleChangeRole = async (user: UserSummary, role: UserRole) => {
+    const confirmed = await confirm({
+      title: "Change role",
+      message: (
+        <>
+          <strong className="text-slate-900">{user.fullName}</strong> will change from{" "}
+          {ROLE_LABELS[user.role]} to {ROLE_LABELS[role]} and will have to sign in again.
+        </>
+      ),
+      confirmLabel: "Change role",
+    });
+    if (confirmed) void dispatch(changeUserRole({ id: user.id, role }));
   };
 
   return (
-    <UsersView
-      listState={listState}
-      filters={filters}
-      savingIds={savingIds}
-      currentUserId={currentUserId}
-      draftQuery={search.draft}
-      onDraftChange={search.setDraft}
-      onSubmitSearch={search.submit}
-      onUpdateFilters={(patch) => updateFilters({ q: search.draft.trim(), ...patch })}
-      onChangeRole={handleChangeRole}
-      onRetry={load}
-    />
+    <>
+      <UsersView
+        listState={listState}
+        filters={filters}
+        savingIds={savingIds}
+        currentUserId={currentUserId}
+        draftQuery={search.draft}
+        onDraftChange={search.setDraft}
+        onSubmitSearch={search.submit}
+        onUpdateFilters={(patch) => updateFilters({ q: search.draft.trim(), ...patch })}
+        onChangeRole={(user, role) => void handleChangeRole(user, role)}
+        onRetry={load}
+      />
+      {dialog}
+    </>
   );
 }

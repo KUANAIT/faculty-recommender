@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { useAbortableRequest, useFeatureDispatch, useFeatureSelector, usePermissions } from "@/shared/hooks";
 import type { Item } from "@/shared/types";
+import { useConfirm } from "@/shared/ui";
 import { itemTitle } from "@/shared/utils";
 import { AdminItemsView } from "../components/AdminItemsView";
 import {
@@ -26,6 +27,7 @@ export function AdminItemsContainer() {
   const listState = useFeatureSelector(selectAdminCatalogItems);
 
   const navigate = useNavigate();
+  const { confirm, dialog } = useConfirm();
 
   const load = useAbortableRequest(
     useCallback(() => dispatch(fetchAdminItems()), [dispatch]),
@@ -42,19 +44,31 @@ export function AdminItemsContainer() {
   );
 
   const handleDelete = useCallback(
-    (item: Item) => {
-      if (!window.confirm(`Delete “${itemTitle(item)}”?`)) return;
-      void dispatch(deleteAdminItem(item.id));
+    async (item: Item) => {
+      const confirmed = await confirm({
+        title: "Delete item",
+        message: `“${itemTitle(item)}” will be removed from the catalog. This cannot be undone.`,
+        confirmLabel: "Delete",
+        danger: true,
+      });
+      if (confirmed) void dispatch(deleteAdminItem(item.id));
     },
-    [dispatch],
+    [confirm, dispatch],
   );
 
   const handleDeleteMany = useCallback(
-    (ids: string[]) => {
-      if (!window.confirm(`Delete ${ids.length} items?`)) return;
-      ids.forEach((id) => void dispatch(deleteAdminItem(id)));
+    async (ids: string[]) => {
+      const count = ids.length === 1 ? "1 item" : `${ids.length} items`;
+      const confirmed = await confirm({
+        title: `Delete ${count}`,
+        message: `${count} will be removed from the catalog. This cannot be undone.`,
+        confirmLabel: "Delete",
+        danger: true,
+      });
+      if (confirmed) ids.forEach((id) => void dispatch(deleteAdminItem(id)));
+      return confirmed;
     },
-    [dispatch],
+    [confirm, dispatch],
   );
 
   return (
@@ -67,6 +81,7 @@ export function AdminItemsContainer() {
         onDeleteMany={canDelete ? handleDeleteMany : undefined}
         onRetry={load}
       />
+      {dialog}
       <Outlet />
     </>
   );

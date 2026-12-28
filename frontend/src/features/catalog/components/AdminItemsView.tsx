@@ -11,7 +11,7 @@ export interface AdminItemsViewProps {
   onOpenEdit: (item: Item) => void;
   /** Omitted when the role may not delete; the grid then hides delete and selection. */
   onDelete?: (item: Item) => void;
-  onDeleteMany?: (ids: string[]) => void;
+  onDeleteMany?: (ids: string[]) => Promise<boolean>;
   onRetry: () => void;
 }
 
